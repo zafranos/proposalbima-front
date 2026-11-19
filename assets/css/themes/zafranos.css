@@ -1,123 +1,121 @@
-/* Tema "tinta" untuk Proposal DIKTI.
-   Identitas: petrol (biru-hijau tua) sebagai tinta, kuning stabilo sebagai aksen, kertas hangat sebagai latar.
-   Dibuat dari kerangka generator tema Preline (cakupan token penuh), lalu palet disetel tangan dan diperiksa kontrasnya.
-   Aktif lewat <html data-theme="theme-tinta"> (diatur theme-init.js); mode gelap lewat kelas .dark. */
-/* ------------------------------ */
-/* ---------- Tinta ----------- */
-/* ------------------------------ */
+/* Tema "zafranos" untuk Proposal DIKTI, mengikuti palet merek ZafranOS (branding/palette.md di zafranos-theme).
+   Primer petrol (#015172, warna teks "Zafran" dan bilah logo), aksen saffron (#FE7C03, oranye logo), netral ink
+   bernuansa petrol, kanvas terang putih, dan kanvas gelap biru petrol dalam (#001928). Hex bertanda "logo" adalah hasil
+   sampling logo dan tidak diubah; langkah lain turunan OKLCH yang kontrasnya sudah diuji di palette.md.
+   Dibangun di atas kerangka token tema Preline. Aktif lewat <html data-theme="theme-zafranos"> (diatur theme-init.js);
+   mode gelap lewat kelas .dark. Nama token semantik --marker* (sorotan, penanda isian) dipertahankan; isinya saffron. */
 
-@theme theme-tinta inline {
-  /* Brand palette (vibrant) */
-  --color-tinta-50: oklch(97.4% 0.012 215);
-  --color-tinta-100: oklch(94.2% 0.026 218);
-  --color-tinta-200: oklch(88.4% 0.052 220);
-  --color-tinta-300: oklch(80.5% 0.08 222);
-  --color-tinta-400: oklch(70% 0.105 224);
-  --color-tinta-500: oklch(59% 0.115 225);
-  --color-tinta-600: oklch(50% 0.105 226);
-  --color-tinta-700: oklch(42% 0.092 227);
-  --color-tinta-800: oklch(35% 0.075 228);
-  --color-tinta-900: oklch(29% 0.057 229);
-  --color-tinta-950: oklch(22% 0.042 230);
+@theme theme-zafranos inline {
+  /* Primer: petrol */
+  --color-petrol-50: #EFF8FE;
+  --color-petrol-100: #DDF0FB;
+  --color-petrol-200: #BCE3F8;
+  --color-petrol-300: #89CDF0;
+  --color-petrol-400: #01A7D6; /* logo: sorotan cyan */
+  --color-petrol-500: #0178A1; /* logo */
+  --color-petrol-600: #015F82; /* logo */
+  --color-petrol-700: #015172; /* logo: warna merek utama */
+  --color-petrol-800: #014564; /* logo */
+  --color-petrol-900: #013855; /* logo */
+  --color-petrol-950: #001928; /* kanvas gelap */
 
-  /* Gray palette */
-  --color-tinta-gray-50: oklch(98% 0.002 225);
-  --color-tinta-gray-100: oklch(95.5% 0.004 225);
-  --color-tinta-gray-200: oklch(89.7% 0.008 225);
-  --color-tinta-gray-300: oklch(82.7% 0.012 225);
-  --color-tinta-gray-400: oklch(73% 0.018 225);
-  --color-tinta-gray-500: oklch(62.5% 0.02 225);
-  --color-tinta-gray-600: oklch(52.8% 0.016 225);
-  --color-tinta-gray-700: oklch(41.4% 0.012 225);
-  --color-tinta-gray-800: oklch(29% 0.016 226);
-  --color-tinta-gray-900: oklch(22.5% 0.014 226);
-  --color-tinta-gray-950: oklch(17.5% 0.012 226);
+  /* Netral: ink (bernuansa petrol) */
+  --color-ink-50: #F3F7FA;
+  --color-ink-100: #E8F0F4;
+  --color-ink-150: #DFE9EE; /* turunan antara ink-100 dan ink-200, untuk hover di atas ink-100 */
+  --color-ink-200: #D6E2E9;
+  --color-ink-300: #B6C7D2;
+  --color-ink-350: #9BAEBA;
+  --color-ink-400: #8497A3;
+  --color-ink-500: #60737F;
+  --color-ink-600: #4A5E6A;
+  --color-ink-700: #354853;
+  --color-ink-800: #22333D;
+  --color-ink-900: #13212A;
+  --color-ink-950: #08131A;
 
-  /* Stabilo: aksen kuning-amber, dipakai hemat (penanda isian, sorotan judul, status menunggu) */
-  --color-marker-50: oklch(98% 0.03 100);
-  --color-marker-100: oklch(96% 0.07 100);
-  --color-marker-200: oklch(93% 0.12 98);
-  --color-marker-300: oklch(89% 0.16 96);
-  --color-marker-400: oklch(84% 0.17 90);
-  --color-marker-500: oklch(78% 0.165 82);
-  --color-marker-600: oklch(68% 0.15 72);
-  --color-marker-700: oklch(55% 0.13 62);
-  --color-marker-800: oklch(45% 0.1 58);
-  --color-marker-900: oklch(37% 0.08 55);
-  --color-marker-950: oklch(28% 0.06 52);
+  /* Aksen: saffron. Di kanvas terang hanya untuk isian, ikon, dan sorotan dengan teks gelap di atasnya;
+     teks beraksen di kanvas terang memakai saffron-700 ke atas. */
+  --color-saffron-50: #FFF4EE;
+  --color-saffron-100: #FFEADD;
+  --color-saffron-200: #FFD4B9;
+  --color-saffron-300: #FFB484;
+  --color-saffron-400: #FE7C03; /* logo: oranye dominan */
+  --color-saffron-500: #E17207;
+  --color-saffron-600: #C36205;
+  --color-saffron-700: #A75200;
+  --color-saffron-800: #803E02;
+  --color-saffron-900: #5B2C04;
+  --color-saffron-950: #3C1D06;
 
-  /* Kertas: netral hangat untuk latar dan garis mode terang (kroma rendah di ujung, puncak di tengah) */
-  --color-paper-50: oklch(98.6% 0.005 92);
-  --color-paper-100: oklch(96.8% 0.008 92);
-  --color-paper-200: oklch(93.2% 0.012 90);
-  --color-paper-300: oklch(88.4% 0.016 88);
-  --color-paper-400: oklch(79% 0.02 86);
-  --color-paper-500: oklch(64% 0.022 84);
-  --color-paper-600: oklch(54% 0.02 84);
-
+  /* Tangga kanvas gelap */
+  --color-canvas: #001928;
+  --color-canvas-surface: #002133;
+  --color-canvas-raised: #002B41;
+  --color-canvas-border-strong: #2D7192;
 }
 
-:root[data-theme="theme-tinta"],
-[data-theme="theme-tinta"] {
+:root[data-theme="theme-zafranos"],
+[data-theme="theme-zafranos"] {
 
   /* ============================================ */
   /* GLOBAL SURFACES + TEXT                       */
   /* ============================================ */
   
-  --background: var(--color-paper-50);
-  --background-1: var(--color-paper-100);
-  --background-2: var(--color-paper-200);
+  --background: var(--color-ink-50);
+  --background-1: var(--color-ink-100);
+  --background-2: var(--color-ink-150);
   --background-plain: var(--color-white);
-  --foreground: var(--color-tinta-gray-800);
+  --foreground: var(--color-ink-950);
   --foreground-inverse: var(--color-white);
-  
+
   --inverse: var(--color-primary-950);
   
   /* ============================================ */
   /* BORDERS (Full Scale)                         */
   /* ============================================ */
   
-  --border: var(--color-paper-300);
+  --border: var(--color-ink-200);
   --border-line-inverse: var(--color-white);
-  --border-line-1: var(--color-paper-200);
-  --border-line-2: var(--color-paper-300);
-  --border-line-3: var(--color-paper-500);
-  --border-line-4: var(--color-paper-600);
-  --border-line-5: var(--color-tinta-gray-500);
-  --border-line-6: var(--color-tinta-gray-600);
-  --border-line-7: var(--color-tinta-gray-700);
-  --border-line-8: var(--color-tinta-gray-800);
+  --border-line-1: var(--color-ink-150);
+  --border-line-2: var(--color-ink-200);
+  --border-line-3: var(--color-ink-400);
+  --border-line-4: var(--color-ink-500);
+  --border-line-5: var(--color-ink-500);
+  --border-line-6: var(--color-ink-600);
+  --border-line-7: var(--color-ink-700);
+  --border-line-8: var(--color-ink-800);
   
   /* ============================================ */
   /* PRIMARY RAMP (Full 11-shade scale)           */
   /* ============================================ */
   
-  --primary-50: var(--color-tinta-50);
-  --primary-100: var(--color-tinta-100);
-  --primary-200: var(--color-tinta-200);
-  --primary-300: var(--color-tinta-300);
-  --primary-400: var(--color-tinta-400);
-  --primary-500: var(--color-tinta-500);
-  --primary-600: var(--color-tinta-600);
-  --primary-700: var(--color-tinta-700);
-  --primary-800: var(--color-tinta-800);
-  --primary-900: var(--color-tinta-900);
-  --primary-950: var(--color-tinta-950);
+  --primary-50: var(--color-petrol-50);
+  --primary-100: var(--color-petrol-100);
+  --primary-200: var(--color-petrol-200);
+  --primary-300: var(--color-petrol-300);
+  --primary-400: var(--color-petrol-400);
+  --primary-500: var(--color-petrol-500);
+  --primary-600: var(--color-petrol-600);
+  --primary-700: var(--color-petrol-700);
+  --primary-800: var(--color-petrol-800);
+  --primary-900: var(--color-petrol-900);
+  --primary-950: var(--color-petrol-950);
   
-  /* MARKER (aksen stabilo) */
-  --marker: var(--color-marker-300);
-  --marker-strong: var(--color-marker-500);
-  --marker-soft: var(--color-marker-100);
-  --marker-line: var(--color-marker-300);
-  --marker-ink: var(--color-marker-900);
-  --chart-marker: var(--color-marker-600); /* batang stabilo pada latar putih: >= 3:1 */
+  /* MARKER (sorotan saffron: penanda isian, frasa kunci judul, status menunggu) */
+  --marker: var(--color-saffron-300);
+  --marker-strong: var(--color-saffron-400);
+  --marker-soft: var(--color-saffron-100);
+  --marker-line: var(--color-saffron-300);
+  --marker-ink: var(--color-saffron-900);
+  --chart-marker: var(--color-saffron-600); /* batang saffron pada latar putih: 4,1:1 (>= 3:1) */
 
   /* PRIMARY STATES */
   --primary: var(--color-primary-700);
   --primary-line: transparent;
   --primary-foreground: var(--color-white);
   --primary-hover: var(--color-primary-800);
-  --primary-focus: var(--color-primary-800);
+  --primary-focus: var(--color-primary-500); /* cincin fokus petrol-500: 5,0:1 di putih */
   --primary-active: var(--color-primary-800);
   --primary-checked: var(--color-primary-700);
   
@@ -125,12 +123,12 @@
   /* SECONDARY                                    */
   /* ============================================ */
   
-  --secondary: var(--color-tinta-gray-900);
+  --secondary: var(--color-ink-900);
   --secondary-line: transparent;
   --secondary-foreground: var(--color-white);
-  --secondary-hover: var(--color-tinta-gray-800);
-  --secondary-focus: var(--color-tinta-gray-800);
-  --secondary-active: var(--color-tinta-gray-800);
+  --secondary-hover: var(--color-ink-800);
+  --secondary-focus: var(--color-ink-800);
+  --secondary-active: var(--color-ink-800);
   
   /* ============================================ */
   /* LAYER                                        */
@@ -147,29 +145,29 @@
   /* SURFACE                                      */
   /* ============================================ */
   
-  --surface: var(--color-paper-200);
-  --surface-1: var(--color-paper-300);
-  --surface-2: var(--color-paper-400);
-  --surface-3: var(--color-tinta-gray-400);
-  --surface-4: var(--color-tinta-gray-500);
-  --surface-5: var(--color-tinta-gray-600);
+  --surface: var(--color-ink-150);
+  --surface-1: var(--color-ink-200);
+  --surface-2: var(--color-ink-300);
+  --surface-3: var(--color-ink-400);
+  --surface-4: var(--color-ink-500);
+  --surface-5: var(--color-ink-600);
   --surface-line: transparent;
-  --surface-foreground: var(--color-tinta-gray-800);
-  --surface-hover: var(--color-paper-300);
-  --surface-focus: var(--color-paper-300);
-  --surface-active: var(--color-paper-300);
+  --surface-foreground: var(--color-ink-800);
+  --surface-hover: var(--color-ink-200);
+  --surface-focus: var(--color-ink-200);
+  --surface-active: var(--color-ink-200);
   
   /* ============================================ */
   /* MUTED                                        */
   /* ============================================ */
   
-  --muted: var(--color-paper-100);
-  --muted-foreground: var(--color-tinta-gray-500);
-  --muted-foreground-1: var(--color-tinta-gray-600);
-  --muted-foreground-2: var(--color-tinta-gray-700);
-  --muted-hover: var(--color-paper-200);
-  --muted-focus: var(--color-paper-200);
-  --muted-active: var(--color-paper-200);
+  --muted: var(--color-ink-100);
+  --muted-foreground: var(--color-ink-600); /* ink-500 hanya 4,3:1 di atas muted ink-100 */
+  --muted-foreground-1: var(--color-ink-600);
+  --muted-foreground-2: var(--color-ink-700);
+  --muted-hover: var(--color-ink-150);
+  --muted-focus: var(--color-ink-150);
+  --muted-active: var(--color-ink-150);
   
   /* ============================================ */
   /* DESTRUCTIVE                                  */
@@ -398,28 +396,28 @@
   --chart-colors-chart-9-inverse: var(--color-rose-300);
   --chart-colors-chart-9-hex: var(--color-rose-500);
   --chart-colors-chart-9-hex-inverse: var(--color-rose-300);
-  --chart-10: var(--color-tinta-gray-300);
-  --chart-colors-chart-10: var(--color-tinta-gray-300);
-  --chart-colors-chart-10-inverse: var(--color-tinta-gray-500);
-  --chart-colors-chart-10-hex: var(--color-tinta-gray-300);
-  --chart-colors-chart-10-hex-inverse: var(--color-tinta-gray-500);
+  --chart-10: var(--color-ink-300);
+  --chart-colors-chart-10: var(--color-ink-300);
+  --chart-colors-chart-10-inverse: var(--color-ink-500);
+  --chart-colors-chart-10-hex: var(--color-ink-300);
+  --chart-colors-chart-10-hex-inverse: var(--color-ink-500);
   
   --chart-colors-candlestick-upward: var(--color-green-500);
   --chart-colors-candlestick-upward-inverse: var(--color-green-400);
   --chart-colors-candlestick-downward: var(--color-red-500);
   --chart-colors-candlestick-downward-inverse: var(--color-red-400);
   
-  --chart-colors-labels: var(--color-tinta-gray-600);
-  --chart-colors-labels-inverse: var(--color-tinta-gray-400);
-  --chart-colors-xaxis-labels: var(--color-tinta-gray-500);
-  --chart-colors-xaxis-labels-inverse: var(--color-tinta-gray-400);
-  --chart-colors-yaxis-labels: var(--color-tinta-gray-500);
-  --chart-colors-yaxis-labels-inverse: var(--color-tinta-gray-400);
+  --chart-colors-labels: var(--color-ink-600);
+  --chart-colors-labels-inverse: var(--color-ink-400);
+  --chart-colors-xaxis-labels: var(--color-ink-500);
+  --chart-colors-xaxis-labels-inverse: var(--color-ink-400);
+  --chart-colors-yaxis-labels: var(--color-ink-500);
+  --chart-colors-yaxis-labels-inverse: var(--color-ink-400);
   
   --chart-colors-grid-border: var(--border);
-  --chart-colors-grid-border-inverse: var(--color-tinta-gray-700);
+  --chart-colors-grid-border-inverse: var(--color-ink-700);
   --chart-colors-bar-ranges: var(--surface-1);
-  --chart-colors-bar-ranges-inverse: var(--color-tinta-gray-700);
+  --chart-colors-bar-ranges-inverse: var(--color-ink-700);
   /* ============================================ */
   /* MAPS (jsvectormap)                           */
   /* ============================================ */
@@ -427,97 +425,101 @@
   --map-colors-primary: var(--color-primary-500);
   --map-colors-primary-inverse: var(--color-primary-300);
   --map-colors-default: var(--surface-1);
-  --map-colors-default-inverse: var(--color-tinta-gray-700);
+  --map-colors-default-inverse: var(--color-ink-700);
   --map-colors-highlight: var(--color-primary-300);
   --map-colors-highlight-inverse: var(--color-primary-500);
   --map-colors-border: var(--border-line-3);
-  --map-colors-border-inverse: var(--color-tinta-gray-600);
+  --map-colors-border-inverse: var(--color-ink-600);
 }
 
-[data-theme="theme-tinta"].dark {
+[data-theme="theme-zafranos"].dark {
 
   /* ============================================ */
-  /* DARK MODE - Custom Gray */
+  /* DARK MODE - kanvas biru petrol dalam          */
   /* ============================================ */
-  
-  /* BACKGROUNDS */
-  --background: var(--color-tinta-gray-950);
-  --background-1: var(--color-tinta-gray-950);
-  --background-2: var(--color-tinta-gray-900);
-  --background-plain: var(--color-tinta-gray-900);
-  
+
+  /* BACKGROUNDS: canvas -> surface -> raised -> hover (petrol-900) */
+  --background: var(--color-canvas);
+  --background-1: var(--color-canvas);
+  --background-2: var(--color-canvas-surface);
+  --background-plain: var(--color-canvas-surface);
+
   /* TEXT */
-  --foreground: var(--color-tinta-gray-200);
-  --foreground-inverse: var(--color-white);
-  
-  --inverse: var(--color-tinta-gray-950);
-  
-  /* BORDERS */
-  --border: var(--color-tinta-gray-700);
-  --border-line-inverse: var(--color-tinta-gray-200);
-  --border-line-1: var(--color-tinta-gray-800);
-  --border-line-2: var(--color-tinta-gray-700);
-  --border-line-3: var(--color-tinta-gray-600);
-  --border-line-4: var(--color-tinta-gray-500);
-  --border-line-5: var(--color-tinta-gray-400);
-  --border-line-6: var(--color-tinta-gray-300);
-  --border-line-7: var(--color-tinta-gray-200);
-  --border-line-8: var(--color-tinta-gray-100);
-  
-  /* MARKER (aksen stabilo) */
-  --marker: var(--color-marker-400);
-  --marker-strong: var(--color-marker-300);
-  --marker-soft: var(--color-marker-900);
-  --marker-line: var(--color-marker-600);
-  --marker-ink: var(--color-marker-200);
-  --chart-marker: var(--color-marker-400);
+  --foreground: var(--color-ink-50);
+  --foreground-inverse: var(--color-canvas);
 
-  /* PRIMARY STATES */
-  --primary: var(--color-primary-600);
+  --inverse: var(--color-canvas);
+
+  /* BORDERS */
+  --border: var(--color-petrol-800);
+  --border-line-inverse: var(--color-ink-200);
+  --border-line-1: var(--color-canvas-raised);
+  --border-line-2: var(--color-petrol-800);
+  --border-line-3: var(--color-canvas-border-strong); /* batas input: 3,3:1 di kanvas */
+  --border-line-4: var(--color-ink-500);
+  --border-line-5: var(--color-ink-400);
+  --border-line-6: var(--color-ink-300);
+  --border-line-7: var(--color-ink-200);
+  --border-line-8: var(--color-ink-100);
+
+  /* PRIMARY RAMP: langkah 950 dipakai sebagai latar terpilih (chip, navigasi aktif, kepala kartu salin).
+     Di mode gelap petrol-950 sama dengan kanvas, jadi diarahkan ke petrol-900 agar tetap terbedakan. */
+  --primary-950: var(--color-petrol-900);
+
+  /* MARKER (sorotan saffron) */
+  --marker: var(--color-saffron-400);
+  --marker-strong: var(--color-saffron-300);
+  --marker-soft: var(--color-saffron-950);
+  --marker-line: var(--color-saffron-700);
+  --marker-ink: var(--color-saffron-200);
+  --chart-marker: var(--color-saffron-400);
+
+  /* PRIMARY STATES: di kanvas gelap aksi utama saffron dengan teks kanvas (7,1:1) */
+  --primary: var(--color-saffron-400);
   --primary-line: transparent;
-  --primary-foreground: var(--color-white);
-  --primary-hover: var(--color-primary-700);
-  --primary-focus: var(--color-primary-300);
-  --primary-active: var(--color-primary-700);
-  --primary-checked: var(--color-primary-500);
-  
+  --primary-foreground: var(--color-canvas);
+  --primary-hover: #FF9649; /* saffron-400 + 15% putih */
+  --primary-focus: var(--color-petrol-400); /* cincin fokus cyan: 6,4:1 di kanvas */
+  --primary-active: #FF9649;
+  --primary-checked: var(--color-saffron-400);
+
   /* SECONDARY */
-  --secondary: var(--color-white);
+  --secondary: var(--color-canvas-raised);
   --secondary-line: transparent;
-  --secondary-foreground: var(--color-tinta-gray-800);
-  --secondary-hover: var(--color-tinta-gray-100);
-  --secondary-focus: var(--color-tinta-gray-100);
-  --secondary-active: var(--color-tinta-gray-100);
-  
+  --secondary-foreground: var(--color-ink-50);
+  --secondary-hover: var(--color-petrol-900);
+  --secondary-focus: var(--color-petrol-900);
+  --secondary-active: var(--color-petrol-900);
+
   /* LAYER */
   --layer: var(--background-plain);
   --layer-line: var(--border);
-  --layer-foreground: var(--color-white);
-  --layer-hover: var(--color-tinta-gray-700);
-  --layer-focus: var(--color-tinta-gray-700);
-  --layer-active: var(--color-tinta-gray-700);
-  
+  --layer-foreground: var(--color-ink-50);
+  --layer-hover: var(--color-petrol-900);
+  --layer-focus: var(--color-petrol-900);
+  --layer-active: var(--color-petrol-900);
+
   /* SURFACE */
-  --surface: var(--color-tinta-gray-700);
-  --surface-1: var(--color-tinta-gray-600);
-  --surface-2: var(--color-tinta-gray-500);
-  --surface-3: var(--color-tinta-gray-600);
-  --surface-4: var(--color-tinta-gray-500);
-  --surface-5: var(--color-tinta-gray-400);
+  --surface: var(--color-petrol-900);
+  --surface-1: var(--color-petrol-800);
+  --surface-2: var(--color-canvas-border-strong);
+  --surface-3: var(--color-ink-600);
+  --surface-4: var(--color-ink-500);
+  --surface-5: var(--color-ink-400);
   --surface-line: transparent;
-  --surface-foreground: var(--color-tinta-gray-200);
-  --surface-hover: var(--color-tinta-gray-600);
-  --surface-focus: var(--color-tinta-gray-600);
-  --surface-active: var(--color-tinta-gray-600);
-  
+  --surface-foreground: var(--color-ink-50);
+  --surface-hover: var(--color-petrol-800);
+  --surface-focus: var(--color-petrol-800);
+  --surface-active: var(--color-petrol-800);
+
   /* MUTED */
-  --muted: var(--color-tinta-gray-800);
-  --muted-foreground: var(--color-tinta-gray-500);
-  --muted-foreground-1: var(--color-tinta-gray-400);
-  --muted-foreground-2: var(--color-tinta-gray-300);
-  --muted-hover: var(--color-tinta-gray-700);
-  --muted-focus: var(--color-tinta-gray-700);
-  --muted-active: var(--color-tinta-gray-700);
+  --muted: var(--color-canvas-raised);
+  --muted-foreground: var(--color-ink-400);
+  --muted-foreground-1: var(--color-ink-350);
+  --muted-foreground-2: var(--color-ink-300);
+  --muted-hover: var(--color-petrol-900);
+  --muted-focus: var(--color-petrol-900);
+  --muted-active: var(--color-petrol-900);
   
   /* DESTRUCTIVE */
   --destructive: var(--color-red-500);
@@ -628,7 +630,7 @@
   
   /* TOOLTIP */
   --tooltip: var(--color-white);
-  --tooltip-foreground: var(--color-tinta-gray-800);
+  --tooltip-foreground: var(--color-ink-800);
   --tooltip-line: transparent;
   
   /* TABLE */
@@ -649,9 +651,9 @@
   --scrollbar-thumb-inverse: var(--surface-2);
   /* CHARTS - dark mode adjustments */
   --chart-colors-background: var(--background);
-  --chart-colors-background-inverse: var(--color-tinta-gray-100);
+  --chart-colors-background-inverse: var(--color-ink-100);
   --chart-colors-chart-inverse: var(--background-1);
-  --chart-colors-foreground: var(--color-tinta-gray-300);
+  --chart-colors-foreground: var(--color-ink-300);
   --chart-colors-foreground-inverse: var(--color-white);
 
   --chart-primary: var(--color-primary-500);
@@ -704,15 +706,15 @@
   --chart-colors-chart-9-inverse: var(--color-rose-300);
   --chart-colors-chart-9-hex: var(--color-rose-400);
   --chart-colors-chart-9-hex-inverse: var(--color-rose-300);
-  --chart-10: var(--color-tinta-gray-300);
-  --chart-colors-chart-10: var(--color-tinta-gray-300);
-  --chart-colors-chart-10-inverse: var(--color-tinta-gray-500);
-  --chart-colors-chart-10-hex: var(--color-tinta-gray-300);
-  --chart-colors-chart-10-hex-inverse: var(--color-tinta-gray-500);
+  --chart-10: var(--color-ink-300);
+  --chart-colors-chart-10: var(--color-ink-300);
+  --chart-colors-chart-10-inverse: var(--color-ink-500);
+  --chart-colors-chart-10-hex: var(--color-ink-300);
+  --chart-colors-chart-10-hex-inverse: var(--color-ink-500);
 
-  --chart-colors-labels: var(--color-tinta-gray-400);
-  --chart-colors-xaxis-labels: var(--color-tinta-gray-400);
-  --chart-colors-yaxis-labels: var(--color-tinta-gray-400);
+  --chart-colors-labels: var(--color-ink-400);
+  --chart-colors-xaxis-labels: var(--color-ink-400);
+  --chart-colors-yaxis-labels: var(--color-ink-400);
   --chart-colors-grid-border: var(--border);
   --chart-colors-bar-ranges: var(--surface);
   

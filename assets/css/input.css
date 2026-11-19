@@ -1,8 +1,8 @@
 /* Titik masuk Tailwind v4. Dikompilasi ke dist/assets/css/app.css oleh `npm run build:css`.
    Sumber kelas: semua HTML dan JS di repo (otomatis, mengikuti .gitignore) + JS Preline.
 
-   Sistem desain "tinta": petrol (tinta), kuning stabilo (aksen), kertas hangat (latar); judul berhuruf serif
-   (Newsreader) dan antarmuka berhuruf Inter. Warna ada di assets/css/themes/tinta.css (token semantik Preline);
+   Sistem desain mengikuti merek ZafranOS: primer petrol, aksen saffron, netral ink; judul berhuruf serif
+   (Newsreader) dan antarmuka berhuruf Inter. Warna ada di assets/css/themes/zafranos.css (token semantik Preline);
    file ini memuat font, bentuk (bayangan, gerak), dan pustaka komponen terpusat agar HTML dan JS memakai kelas
    semantik (.btn, .card, .chip, ...) dan bukan menyalin utilitas panjang di tiap halaman. */
 @import "tailwindcss";
@@ -10,7 +10,7 @@
 /* Preline UI: varian kelas dan token tema semantik (JS-nya tidak dipakai; laci dan dialog dibuat sendiri). */
 @import "../../node_modules/preline/variants.css";
 @import "../../node_modules/preline/theme.css";
-@import "./themes/tinta.css";
+@import "./themes/zafranos.css";
 
 /* Mode gelap lewat kelas .dark pada <html> (diatur theme-init.js dan common.js); sama dengan .dark milik Preline. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -55,9 +55,9 @@ html.dark { color-scheme: dark; }
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Newsreader Variable", ui-serif, Georgia, "Times New Roman", serif;
 
-  /* Bayangan lembut berwarna tinta (bukan abu-abu murni) supaya kartu terasa menyatu dengan kertas. */
-  --shadow-soft: 0 1px 2px rgb(10 40 55 / 0.05), 0 10px 28px -14px rgb(10 40 55 / 0.16);
-  --shadow-lift: 0 2px 4px rgb(10 40 55 / 0.06), 0 28px 56px -24px rgb(10 40 55 / 0.32);
+  /* Bayangan lembut berwarna petrol dalam (#001928, bukan abu-abu murni) supaya kartu menyatu dengan palet. */
+  --shadow-soft: 0 1px 2px rgb(0 25 40 / 0.05), 0 10px 28px -14px rgb(0 25 40 / 0.16);
+  --shadow-lift: 0 2px 4px rgb(0 25 40 / 0.06), 0 28px 56px -24px rgb(0 25 40 / 0.32);
 
   --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-float: float 8s ease-in-out infinite;
@@ -71,7 +71,7 @@ html.dark { color-scheme: dark; }
   }
 }
 
-/* Aksen stabilo sebagai warna semantik (bg-marker, text-marker-ink, ...). Nilainya dari token tema. */
+/* Sorotan saffron sebagai warna semantik (bg-marker, text-marker-ink, ...). Nilainya dari token tema. */
 @theme inline {
   --color-marker: var(--marker);
   --color-marker-strong: var(--marker-strong);
@@ -89,10 +89,10 @@ html.dark { color-scheme: dark; }
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   }
   body { font-family: var(--font-sans); }
-  /* Teks yang dipilih tampak seperti disorot stabilo: sentuhan merek yang kecil tetapi konsisten. */
+  /* Teks yang dipilih tampak disorot saffron: sentuhan merek yang kecil tetapi konsisten. */
   ::selection { background: color-mix(in oklab, var(--marker) 70%, transparent); color: var(--foreground); }
   .dark ::selection { background: color-mix(in oklab, var(--marker) 38%, transparent); }
-  /* Penanda isian bergaya stabilo: <mark> di mana pun (landing, pembaca) tampil sebagai sorotan. */
+  /* Penanda isian bergaya sorotan: <mark> di mana pun (landing, pembaca) tampil sebagai sorotan. */
   mark {
     background-color: color-mix(in oklab, var(--marker) 78%, transparent);
     color: inherit;
@@ -119,8 +119,8 @@ html.dark { color-scheme: dark; }
 
   /* ── Merek ── */
   .brand { @apply inline-flex items-center gap-2.5 rounded-lg font-display text-lg font-semibold tracking-tight whitespace-nowrap text-foreground sm:text-xl; }
-  /* Logo ZafranOS: PNG berlatar putih, jadi tampil sebagai ubin putih bersudut bulat yang aman di tema terang dan gelap. */
-  .brand-mark { @apply size-8 shrink-0 rounded-lg bg-white ring-1 ring-black/10; }
+  /* Lambang ZafranOS (pena data): ubin petrol bersudut bulat dari SVG, terbaca di tema terang dan gelap tanpa bingkai. */
+  .brand-mark { @apply size-8 shrink-0; }
 
   /* ── Tombol ── */
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-2.5 text-sm font-semibold leading-5 whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50; }
@@ -151,7 +151,7 @@ html.dark { color-scheme: dark; }
   .input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline-offset: 0; border-color: var(--primary); }
   .select {
     @apply appearance-none pe-10 bg-no-repeat;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23718087' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2360737F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 0.75rem center;
     background-size: 1.125rem;
   }
@@ -173,7 +173,7 @@ html.dark { color-scheme: dark; }
 
   /* ── Tipografi merek ── */
   .eyebrow { @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary-700 dark:text-primary-300; }
-  /* Sorotan stabilo di bawah frasa kunci judul. box-decoration-break menjaga sorotan utuh bila frasa turun baris. */
+  /* Sorotan saffron di bawah frasa kunci judul. box-decoration-break menjaga sorotan utuh bila frasa turun baris. */
   .marker-hl {
     background-image: linear-gradient(transparent 60%, color-mix(in oklab, var(--marker) 85%, transparent) 60% 92%, transparent 92%);
     padding-inline: 0.1em 0.04em;
@@ -199,8 +199,8 @@ html.dark { color-scheme: dark; }
   .ascii-stage-fit { width: min(100%, 42vh); }
   .glow-inverse {
     background-image:
-      radial-gradient(70% 60% at 0% 0%, color-mix(in oklab, var(--color-tinta-500) 50%, transparent), transparent 65%),
-      radial-gradient(55% 45% at 100% 100%, color-mix(in oklab, var(--color-tinta-700) 55%, transparent), transparent 70%);
+      radial-gradient(70% 60% at 0% 0%, color-mix(in oklab, var(--color-petrol-500) 50%, transparent), transparent 65%),
+      radial-gradient(55% 45% at 100% 100%, color-mix(in oklab, var(--color-petrol-700) 55%, transparent), transparent 70%);
   }
   .hero-glow {
     background-image:
@@ -241,7 +241,7 @@ html.dark { color-scheme: dark; }
   .article :where(tbody td) { @apply border-b border-line-2 px-3 py-2.5 align-top; }
   .article :where(tbody tr:hover) { @apply bg-muted/60; }
 
-  /* Kartu salin: kepala berwarna petrol (judul + tombol), isi monospasi dengan penanda stabilo. */
+  /* Kartu salin: kepala berwarna petrol (judul + tombol), isi monospasi dengan penanda saffron. */
   /* overflow: clip (bukan hidden) agar kepala kartu bisa lengket saat kartu panjang digulir. */
   .code-card { @apply my-7 rounded-2xl border border-line-2 bg-layer shadow-soft; overflow: clip; }
   .code-card-head { @apply sticky top-14 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-line-2 bg-primary-50 px-4 py-2.5 dark:bg-primary-950; }
@@ -294,7 +294,7 @@ html.dark { color-scheme: dark; }
     transform: none;
     transition: opacity 0.2s ease, transform 0.2s ease, overlay 0.2s allow-discrete, display 0.2s allow-discrete;
   }
-  dialog.modal::backdrop { background: rgb(6 22 30 / 0.55); backdrop-filter: blur(3px); }
+  dialog.modal::backdrop { background: rgb(0 25 40 / 0.55); backdrop-filter: blur(3px); }
   @starting-style {
     dialog.modal[open] { opacity: 0; transform: translateY(10px) scale(0.98); }
   }

@@ -28,9 +28,9 @@ if (OUT !== "dist" && !resolve(OUT).startsWith(resolve(".tmp") + sep)) {
   process.exit(1);
 }
 const SKIP = new Set(["node_modules", OUT, ".git", ".github", "scripts", "tests", "partials", ".tmp"]);
-// Berkas di assets/ yang hanya bahan sumber: sumber CSS (dibangun terpisah) dan logo asli 1 MB (turunannya dibuat oleh
-// scripts/make-logo.mjs).
-const UNPUBLISHED = new Set(["assets/css/input.css", "assets/img/ZafranOS-logo3.png"]);
+// Berkas di assets/ yang hanya bahan sumber: sumber CSS (dibangun terpisah). SVG merek ada di scripts/brand/ (tidak
+// diterbitkan); turunannya dibuat oleh scripts/make-logo.mjs.
+const UNPUBLISHED = new Set(["assets/css/input.css"]);
 
 let origin = (process.env.PDK_API_ORIGIN || "").trim().replace(/\/+$/, "");
 if (!origin) {

@@ -10,7 +10,7 @@ const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Conte
 const dataUri = (path) => `data:font/woff2;base64,${readFileSync(path).toString("base64")}`;
 const html = readFileSync("scripts/og.html", "utf8")
   .replace("__NEWSREADER__", dataUri("node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2"))
-  .replace("__LOGO__", "data:image/png;base64," + readFileSync("assets/img/logo-mark.png").toString("base64"))
+  .replace("__LOGO__", "data:image/svg+xml;base64," + readFileSync("scripts/brand/logo-gelap.svg").toString("base64"))
   .replace("__INTER__", dataUri("node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });

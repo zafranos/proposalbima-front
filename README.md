@@ -12,7 +12,7 @@ npm run build        # dist/: HTML, CSS Tailwind, Chart.js dan font
 npm run check        # aturan CSP dan tanpa CDN pada dist/
 npm run dev          # build lalu sajikan dist/ di http://localhost:5173
 npm run test:e2e     # uji peramban (Chrome terpasang + playwright-core)
-npm run make:logo    # ikon merek, favicon, dan ikon layar utama dari assets/img/ZafranOS-logo3.png
+npm run make:logo    # lambang, favicon, ikon layar utama, dan kisi animasi ASCII dari scripts/brand/*.svg
 npm run make:og      # gambar pratinjau tautan assets/img/og.png dari scripts/og.html
 ```
 
@@ -39,13 +39,13 @@ E2E_BASE_PATH=/nama-repo npm run test:e2e    # situs disajikan sebagai situs pro
 
 ```
 partials/             potongan HTML bersama (head dengan CSP, logo, bilah aplikasi), disisipkan saat build
-assets/css/           input.css (komponen) dan themes/tinta.css (token warna tema Preline)
+assets/css/           input.css (komponen) dan themes/zafranos.css (token warna tema Preline)
 assets/js/            modul bersama (session, api, auth, ui, icons, drawer, common)
 assets/js/pages/      satu modul per halaman
 assets/js/reader/     pembaca materi
 assets/js/admin/      komponen panel admin (navigasi, dialog, paginasi, grafik, aksi pendaftaran)
 assets/js/landing/    skema bidang landing yang dapat disunting dan penerapan isinya ke halaman
-assets/img/           logo sumber, ikon turunan, dan gambar pratinjau tautan
+assets/img/           lambang, ikon turunan, dan gambar pratinjau tautan (SVG merek sumber di scripts/brand/)
 admin/<halaman>/      panel admin: dashboard, users, users-detail, enrollments, invite-codes, progress, landing
 <halaman>/index.html  halaman situs
 ```

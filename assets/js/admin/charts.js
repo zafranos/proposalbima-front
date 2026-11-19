@@ -1,5 +1,5 @@
 // Pembungkus Chart.js (di-vendor sebagai window.Chart lewat <script src> terpisah). Warna dibaca dari token tema
-// (assets/css/themes/tinta.css) setiap kali digambar, dan grafik digambar ulang saat tema berganti (canvas tidak ikut
+// (assets/css/themes/zafranos.css) setiap kali digambar, dan grafik digambar ulang saat tema berganti (canvas tidak ikut
 // berubah lewat CSS). Tanpa animasi: menghormati preferensi gerak berkurang dan membuat uji stabil.
 
 const live = new Set();

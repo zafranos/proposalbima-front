@@ -804,16 +804,17 @@ test("landing boleh diindeks dan halaman lain tidak; footer lengkap dengan kredi
   }
   assert.match(await footer.textContent(), /Acuan aturan: .+/);
 
-  // logo ZafranOS: ikon merek termuat (bukan gambar rusak) di bilah atas dan footer; ikon tab ada; sumber 1 MB tidak terbit
+  // logo ZafranOS: lambang termuat (bukan gambar rusak) di bilah atas dan footer; ikon tab PNG dan SVG ada; SVG merek sumber tidak terbit
   const logos = await page.locator("img.brand-mark").evaluateAll((imgs) => imgs.map((i) => i.complete && i.naturalWidth > 0));
-  assert.deepEqual(logos, [true, true], "ikon merek termuat di bilah atas dan footer");
-  assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), BASE + "/assets/img/favicon.png");
-  for (const [f, tipe] of [["favicon.png", "image/png"], ["apple-touch-icon.png", "image/png"], ["logo-mark.png", "image/png"], ["og.jpg", "image/jpeg"]]) {
+  assert.deepEqual(logos, [true, true], "lambang termuat di bilah atas dan footer");
+  assert.deepEqual(await page.locator('link[rel="icon"]').evaluateAll((ls) => ls.map((l) => l.getAttribute("href"))),
+    [BASE + "/assets/img/favicon.png", BASE + "/assets/img/lambang.svg"]);
+  for (const [f, tipe] of [["favicon.png", "image/png"], ["apple-touch-icon.png", "image/png"], ["lambang.svg", "image/svg+xml"], ["og.jpg", "image/jpeg"]]) {
     const r = await fetch(`${WEB}/assets/img/${f}`);
     assert.equal(r.status, 200, f);
     assert.equal(r.headers.get("content-type"), tipe, f);
   }
-  assert.equal((await fetch(`${WEB}/assets/img/ZafranOS-logo3.png`)).status, 404, "logo sumber 1 MB tidak diterbitkan");
+  assert.equal((await fetch(`${WEB}/scripts/brand/logo.svg`)).status, 404, "SVG merek sumber tidak diterbitkan");
   assert.ok([400, 404].includes((await fetch(`${WEB}/%`)).status), "alamat berkode persen rusak ditolak, bukan mematikan server");
   assert.equal((await fetch(`${WEB}/`)).status, 200, "server tetap hidup sesudahnya");
 

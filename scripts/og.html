@@ -10,7 +10,7 @@
   body {
     width: 1200px; height: 630px; overflow: hidden; position: relative; color: #fff;
     font-family: "Inter", sans-serif;
-    background: radial-gradient(90% 120% at 0% 0%, oklch(35% 0.075 228), oklch(29% 0.057 229) 55%, oklch(22% 0.042 230));
+    background: radial-gradient(90% 120% at 0% 0%, #015172, #013855 55%, #001928); /* petrol-700, petrol-900, kanvas gelap */
   }
   .dots {
     position: absolute; inset: 0; opacity: 0.16;
@@ -18,12 +18,12 @@
     -webkit-mask-image: radial-gradient(70% 80% at 100% 0%, #000, transparent); mask-image: radial-gradient(70% 80% at 100% 0%, #000, transparent);
   }
   .brand { position: absolute; left: 80px; top: 64px; display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 650; letter-spacing: -0.01em; }
-  .brand img { width: 60px; height: 60px; border-radius: 15px; }
-  .brand b { color: oklch(80.5% 0.08 222); font-weight: 650; }
+  .brand img { width: 57px; height: 60px; } /* logo-gelap.svg: lengkung putih dan saffron, rasio 1448:1518 */
+  .brand b { color: #89CDF0; font-weight: 650; } /* petrol-300 */
   .copy { position: absolute; left: 80px; top: 168px; width: 1040px; }
   h1 { font-family: "Newsreader", serif; font-weight: 500; font-size: 90px; line-height: 1.08; letter-spacing: -0.02em; }
   h1 span {
-    background-image: linear-gradient(transparent 60%, oklch(89% 0.16 96 / 0.4) 60% 92%, transparent 92%);
+    background-image: linear-gradient(transparent 60%, rgb(254 124 3 / 0.45) 60% 92%, transparent 92%); /* sorotan saffron-400 */
     padding-inline: 0.08em 0.04em;
   }
   p { margin-top: 44px; width: 900px; font-size: 32px; line-height: 1.45; color: rgb(255 255 255 / 0.78); }

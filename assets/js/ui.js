@@ -63,7 +63,7 @@ export function icon(name, cls = "size-4") {
 
 // Tanda merek (lambang ZafranOS), padanan partials/logo.html untuk komponen yang dibangun JS.
 export function logoMark(cls = "brand-mark") {
-  return h("img", { src: config.basePath + "/assets/img/logo-mark.png", alt: "", width: "32", height: "32", class: cls });
+  return h("img", { src: config.basePath + "/assets/img/lambang.svg", alt: "", width: "32", height: "32", class: cls });
 }
 
 // Pesan dari backend diawali huruf kecil; di UI diawali huruf kapital.

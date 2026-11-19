@@ -2,7 +2,7 @@
 // sebelum cat pertama dan tidak berkedip. Tanpa penyimpanan = ikuti sistem.
 (function () {
   var root = document.documentElement;
-  root.setAttribute("data-theme", "theme-tinta"); // palet merek (assets/css/themes/tinta.css)
+  root.setAttribute("data-theme", "theme-zafranos"); // palet merek (assets/css/themes/zafranos.css)
   try {
     var saved = localStorage.getItem("pdk_theme");
     var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;

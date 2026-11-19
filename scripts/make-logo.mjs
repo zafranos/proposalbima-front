@@ -1,92 +1,108 @@
-// Membuat ikon turunan dari logo sumber assets/img/ZafranOS-logo3.png (1254x1254, 1 MB, berlatar putih):
-//   logo-mark.png        128x128  ikon merek di bilah atas, panel admin, dan gambar OG
-//   favicon.png           96x96   ikon tab peramban dan hasil pencarian (kelipatan 48 px)
-//   apple-touch-icon.png 180x180  ikon layar utama iOS
-// Yang diambil hanya lambangnya (bulatan dan spatula): tulisan "ZafranOS" di bawahnya tidak terbaca pada ukuran ikon.
-// Lambang diukur dari piksel (batas konten di atas celah putih terbesar sebelum tulisan), lalu hanya bagian itu yang
-// digambar ke kanvas putih baru, sehingga tulisan tidak mungkin ikut. Berkas sumber tidak diubah.
+// Membuat semua turunan logo ZafranOS (pena data saffron) dari SVG merek di scripts/brand/, salinan apa adanya dari
+// zafranos-theme/branding/logo-pena-data-saffron (logo-transparan.svg -> logo.svg, favicon.svg -> lambang.svg,
+// logo-gelap.svg, logo-lockup.svg). Bila merek berubah, salin ulang berkas itu lalu jalankan skrip ini.
+//
+//   assets/img/lambang.svg        lambang ubin petrol (favicon sederhana merek), tanda merek di bilah atas dan ikon SVG
+//   assets/img/favicon.png         96x96  ikon tab peramban yang tidak mendukung SVG (kelipatan 48 px)
+//   assets/img/apple-touch-icon.png 180x180 ikon layar utama iOS: ubin penuh tanpa sudut bulat (iOS membulatkan sendiri)
+//   assets/js/ascii-logo.js        baris GRID: kisi 150x75 lambang beserta tulisan "ZafranOS" untuk animasi ASCII
+//
+// Kisi ASCII: tiap sel (10x20 px pada gambar 1500x1500, karena huruf kira-kira dua kali lebih tinggi daripada lebarnya)
+// diberi kerapatan 1-10 dari cakupan pikselnya; huruf kecil a-j = keluarga petrol, huruf besar A-J = keluarga saffron,
+// "." = kosong. Lubang simpul dan belahan mata pena tembus pandang di logo.svg, jadi ikut kosong.
 //
 //   npm run make:logo                    # CHROME_PATH=... bila Chrome tidak di lokasi bawaan macOS
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const SOURCE = "assets/img/ZafranOS-logo3.png";
-const OUTPUTS = [
-  { file: "assets/img/logo-mark.png", size: 128, pad: 0.1 },
-  { file: "assets/img/favicon.png", size: 96, pad: 0.03 }, // kelipatan 48 px, ukuran yang disarankan mesin pencari
-  { file: "assets/img/apple-touch-icon.png", size: 180, pad: 0.12 },
-];
+const LAMBANG = readFileSync("scripts/brand/lambang.svg", "utf8");
+const LOGO = readFileSync("scripts/brand/logo.svg", "utf8");
+const LOCKUP = readFileSync("scripts/brand/logo-lockup.svg", "utf8");
+const COLS = 150, ROWS = 75, SIDE = 1500;
+
+// Ubin tanpa sudut bulat untuk iOS.
+const lambangPenuh = LAMBANG.replace(/ rx="\d+"/, "");
+if (lambangPenuh === LAMBANG) throw new Error("lambang.svg tidak memuat ubin bersudut bulat (rx): struktur merek berubah, periksa skrip");
+
+// Komposisi kisi ASCII: logo di atas, tulisan ZafranOS (path dari lockup, tanpa lambangnya) di bawah.
+const tulisan = LOCKUP.slice(LOCKUP.lastIndexOf("</g>") + 4).replace(/<\/svg>\s*$/, "");
+if (!tulisan.includes("<path")) throw new Error("tulisan ZafranOS tidak ditemukan di logo-lockup.svg");
+const LOGO_H = 1020, LOGO_W = Math.round(LOGO_H * 1448 / 1518);
+// Batas tulisan di lockup (viewBox 988x220) diukur di peramban, lalu diskalakan ke lebar 1240 px.
+const TEKS_W = 1240;
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 try {
   const page = await browser.newPage();
-  const src = "data:image/png;base64," + readFileSync(SOURCE).toString("base64");
-  const results = await page.evaluate(async ({ src, outputs }) => {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    const W = img.naturalWidth, H = img.naturalHeight;
-    const probe = document.createElement("canvas");
-    probe.width = W; probe.height = H;
-    const pctx = probe.getContext("2d", { willReadFrequently: true });
-    pctx.drawImage(img, 0, 0);
-    const px = pctx.getImageData(0, 0, W, H).data;
-    // "Tinta" = piksel buram yang tidak putih; piksel transparan (PNG berkanal alfa) bukan tinta.
-    const inked = (x, y) => px[(y * W + x) * 4 + 3] > 16 && Math.min(px[(y * W + x) * 4], px[(y * W + x) * 4 + 1], px[(y * W + x) * 4 + 2]) < 235;
-
-    // Baris yang berisi gambar, lalu celah putih terbesar: di atasnya lambang, di bawahnya tulisan.
-    const rows = [];
-    for (let y = 0; y < H; y++) { let any = false; for (let x = 0; x < W && !any; x++) any = inked(x, y); if (any) rows.push(y); }
-    let gapAfter = -1, gapSize = 0;
-    for (let i = 0; i < rows.length - 1; i++) if (rows[i + 1] - rows[i] > gapSize) { gapSize = rows[i + 1] - rows[i]; gapAfter = rows[i]; }
-    if (gapSize < 5) throw new Error("celah antara lambang dan tulisan tidak ditemukan");
-    const top = rows[0], bottom = gapAfter;
-    let left = W, right = 0;
-    for (let y = top; y <= bottom; y++) for (let x = 0; x < W; x++) if (inked(x, y)) { if (x < left) left = x; if (x > right) right = x; }
-    const sw = right - left + 1, sh = bottom - top + 1;
-    // Penjaga asumsi (logo bertulisan di bawah lambang): lambang yang terdeteksi harus menempati bagian besar gambar
-    // dan kira-kira persegi; kalau tidak, logo sumber berbeda dari yang diasumsikan dan pemotongan tidak boleh diam-diam.
-    if (sh < H * 0.5 || sw < W * 0.5 || sw / sh < 0.7 || sw / sh > 1.4) {
-      throw new Error(`lambang terdeteksi ${sw}x${sh} px pada gambar ${W}x${H}: tidak sesuai asumsi (lambang di atas, tulisan di bawah); periksa logo sumber atau ubah skrip`);
-    }
-
-    // Kecilkan bertahap (setengah-setengah) supaya hasilnya tajam, lalu taruh di tengah kanvas putih persegi.
-    let cur = document.createElement("canvas");
-    cur.width = sw; cur.height = sh;
-    cur.getContext("2d").drawImage(img, left, top, sw, sh, 0, 0, sw, sh);
-    const shrink = (canvas, w, h) => {
+  const out = await page.evaluate(async ({ lambang, lambangPenuh, logo, tulisan, COLS, ROWS, SIDE, LOGO_W, LOGO_H, TEKS_W }) => {
+    const load = async (uri) => { const img = new Image(); img.src = uri; await img.decode(); return img; };
+    const png = async (uri, size) => {
+      const img = await load(uri);
       const c = document.createElement("canvas");
-      c.width = w; c.height = h;
-      const ctx = c.getContext("2d");
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(canvas, 0, 0, w, h);
-      return c;
+      c.width = c.height = size;
+      c.getContext("2d").drawImage(img, 0, 0, size, size);
+      return c.toDataURL("image/png");
     };
-    const out = {};
-    for (const { file, size, pad } of outputs) {
-      const inner = Math.round(size * (1 - 2 * pad));
-      const scale = inner / Math.max(sw, sh);
-      const tw = Math.max(1, Math.round(sw * scale)), th = Math.max(1, Math.round(sh * scale));
-      let c = cur;
-      while (c.width / 2 > tw) c = shrink(c, Math.round(c.width / 2), Math.round(c.height / 2));
-      c = shrink(c, tw, th);
-      const final = document.createElement("canvas");
-      final.width = size; final.height = size;
-      const f = final.getContext("2d");
-      f.fillStyle = "#fff"; f.fillRect(0, 0, size, size);
-      f.imageSmoothingEnabled = true; f.imageSmoothingQuality = "high";
-      f.drawImage(c, Math.round((size - tw) / 2), Math.round((size - th) / 2));
-      out[file] = final.toDataURL("image/png");
-    }
-    return { box: { left, top, right, bottom, gapAfter, gapSize }, out };
-  }, { src, outputs: OUTPUTS });
+    const b64 = (s) => "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(s)));
 
-  console.log("lambang pada", JSON.stringify(results.box));
-  for (const [file, uri] of Object.entries(results.out)) {
-    writeFileSync(file, Buffer.from(uri.split(",")[1], "base64"));
-    console.log(file);
-  }
+    // Ukur batas tulisan di dalam lockup.
+    const ns = "http://www.w3.org/2000/svg";
+    const probe = document.createElementNS(ns, "svg");
+    probe.setAttribute("viewBox", "0 0 988 220");
+    probe.innerHTML = tulisan;
+    document.body.append(probe);
+    const bb = probe.getBBox();
+    probe.remove();
+    const k = TEKS_W / bb.width, teksH = bb.height * k;
+    const gap = 70, total = LOGO_H + gap + teksH, top = (SIDE - total) / 2;
+    const komposisi = `<svg xmlns="${ns}" viewBox="0 0 ${SIDE} ${SIDE}" width="${SIDE}" height="${SIDE}">` +
+      `<g transform="translate(${(SIDE - LOGO_W) / 2} ${top}) scale(${LOGO_H / 1518})">${logo.replace(/^<svg[^>]*>|<\/svg>\s*$/g, "")}</g>` +
+      `<g transform="translate(${(SIDE - TEKS_W) / 2} ${top + LOGO_H + gap}) scale(${k}) translate(${-bb.x} ${-bb.y})">${tulisan}</g></svg>`;
+
+    const img = await load(b64(komposisi));
+    const c = document.createElement("canvas");
+    c.width = c.height = SIDE;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, SIDE, SIDE).data;
+    const cw = SIDE / COLS, ch = SIDE / ROWS;
+    const rows = [];
+    for (let y = 0; y < ROWS; y++) {
+      let row = "";
+      for (let x = 0; x < COLS; x++) {
+        let a = 0, r = 0, b = 0, n = 0;
+        for (let yy = Math.floor(y * ch); yy < Math.floor((y + 1) * ch); yy++) {
+          for (let xx = Math.floor(x * cw); xx < Math.floor((x + 1) * cw); xx++) {
+            const i = (yy * SIDE + xx) * 4, al = px[i + 3] / 255;
+            a += al; r += px[i] * al; b += px[i + 2] * al; n++;
+          }
+        }
+        const cov = a / n;
+        if (cov < 0.06) { row += "."; continue; }
+        const lvl = Math.max(1, Math.min(10, Math.ceil(cov * 10)));
+        const hangat = r > b; // saffron: merah >> biru; petrol: biru > merah
+        row += String.fromCharCode((hangat ? 65 : 97) + lvl - 1);
+      }
+      rows.push(row);
+    }
+    return {
+      favicon: await png(b64(lambang), 96),
+      apple: await png(b64(lambangPenuh), 180),
+      grid: rows,
+    };
+  }, { lambang: LAMBANG, lambangPenuh, logo: LOGO, tulisan, COLS, ROWS, SIDE, LOGO_W, LOGO_H, TEKS_W });
+
+  copyFileSync("scripts/brand/lambang.svg", "assets/img/lambang.svg");
+  writeFileSync("assets/img/favicon.png", Buffer.from(out.favicon.split(",")[1], "base64"));
+  writeFileSync("assets/img/apple-touch-icon.png", Buffer.from(out.apple.split(",")[1], "base64"));
+
+  const js = readFileSync("assets/js/ascii-logo.js", "utf8");
+  const baru = js.replace(/^const GRID = \[.*\];$/m, () => "const GRID = " + JSON.stringify(out.grid) + ";");
+  if (baru === js && !js.includes(JSON.stringify(out.grid))) throw new Error("baris GRID di assets/js/ascii-logo.js tidak ditemukan");
+  writeFileSync("assets/js/ascii-logo.js", baru);
+  const terisi = out.grid.join("").replace(/\./g, "").length;
+  console.log(`assets/img/lambang.svg, favicon.png (96), apple-touch-icon.png (180); kisi ASCII ${COLS}x${ROWS}, ${terisi} sel terisi`);
 } finally {
   await browser.close();
 }

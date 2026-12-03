@@ -7,6 +7,17 @@ import { actionsFor } from "../admin/enrollment-actions.js";
 import { BTN, BTN_DANGER, CARD, avatar, errorState, link, loadingState, orDash, startAdmin, table } from "../admin/kit.js";
 
 const METODE = { password: "Email dan kata sandi", google: "Google" };
+
+// Nama ringkas perangkat dari User-Agent, hanya sebagai keterangan untuk admin. Urutan penting:
+// Edge dan Opera juga menyebut Chrome, dan Chrome juga menyebut Safari.
+const PERAMBAN = [[/Edg(e|A|iOS)?\//, "Edge"], [/OPR\/|Opera/, "Opera"], [/Firefox\/|FxiOS\//, "Firefox"], [/Chrome\/|CriOS\//, "Chrome"], [/Safari\//, "Safari"]];
+const SISTEM = [[/Android/, "Android"], [/iPhone|iPad|iPod/, "iOS"], [/Windows/, "Windows"], [/Mac OS X|Macintosh/, "macOS"], [/Linux|X11/, "Linux"]];
+function perangkat(ua) {
+  if (!ua) return "Tidak diketahui";
+  const cari = (daftar) => (daftar.find(([re]) => re.test(ua)) || [])[1];
+  const b = cari(PERAMBAN), s = cari(SISTEM);
+  return b && s ? `${b} di ${s}` : b || s || "Peramban lain";
+}
 const id = new URLSearchParams(location.search).get("id") || "";
 const state = document.getElementById("state");
 const content = document.getElementById("content");
@@ -34,7 +45,8 @@ function dl(rows) {
     h("div", {}, h("dt", { class: "text-xs font-semibold uppercase tracking-wide text-muted-foreground-1", text: k }), h("dd", { class: "mt-0.5" }, v))));
 }
 
-function render({ user: u, progres, ringkasan_progres: ringkasan }) {
+function render({ user: u, progres, ringkasan_progres: ringkasan, sessions, max_sessions: batas }) {
+  const sesi = sessions || [];
   const self = (session.getUser() || {}).id === u.id;
   const change = () => load();
 
@@ -48,6 +60,19 @@ function render({ user: u, progres, ringkasan_progres: ringkasan }) {
     onConfirm: async () => {
       await api.post(`/admin/users/${encodeURIComponent(u.id)}/toggle-active`);
       toast(u.is_active ? `Akun ${u.name} dinonaktifkan.` : `Akun ${u.name} diaktifkan.`);
+    },
+  }).then((ok) => ok && change());
+
+  const revokeSessions = () => confirmDialog({
+    title: "Keluarkan dari semua perangkat?",
+    message: self
+      ? "Semua sesi akun Anda diakhiri, termasuk sesi ini. Anda perlu masuk lagi."
+      : `${u.name} keluar dari semua perangkat dan perlu masuk lagi. Akunnya tetap aktif.`,
+    confirmLabel: "Keluarkan",
+    danger: true,
+    onConfirm: async () => {
+      await api.post(`/admin/users/${encodeURIComponent(u.id)}/revoke-sessions`);
+      toast(`${u.name} dikeluarkan dari semua perangkat.`);
     },
   }).then((ok) => ok && change());
 
@@ -98,6 +123,18 @@ function render({ user: u, progres, ringkasan_progres: ringkasan }) {
         h("button", { type: "button", class: u.is_active ? BTN_DANGER : BTN, disabled: self, on: { click: toggleActive }, text: u.is_active ? "Nonaktifkan akun" : "Aktifkan akun" }),
         h("button", { type: "button", class: toAdmin ? BTN : BTN_DANGER, disabled: self, on: { click: changeRole }, text: toAdmin ? "Jadikan admin" : "Jadikan peserta" }),
         self ? h("p", { class: "text-xs text-muted-foreground-1", text: "Ini akun Anda: status dan peran tidak dapat diubah dari sini." }) : null)),
+    h("section", { "aria-labelledby": "h-sesi" },
+      h("div", { class: "mb-3 flex flex-wrap items-center justify-between gap-3" },
+        h("h2", { id: "h-sesi", class: "font-display text-2xl font-medium tracking-tight", text: "Perangkat yang sedang masuk" }),
+        h("button", { type: "button", class: BTN_DANGER, disabled: sesi.length === 0, on: { click: revokeSessions }, text: "Keluarkan dari semua perangkat" })),
+      h("p", { class: "mb-3 text-sm text-muted-foreground-1", text: `Satu akun dapat aktif di paling banyak ${batas} perangkat. Masuk di perangkat berikutnya mengakhiri sesi yang paling lama tidak dipakai.` }),
+      u.sessions_evicted > 0
+        ? h("p", { id: "sesi-tergeser", class: "alert alert-info mb-3", text: `Sesi akun ini sudah ${u.sessions_evicted} kali tergeser oleh login di perangkat lain, terakhir ${formatDateTime(u.last_evicted_at)}. Angka yang terus bertambah dapat menandakan akun dipakai di lebih dari ${batas} perangkat.` })
+        : null,
+      sesi.length
+        ? table("Perangkat yang sedang masuk", ["Perangkat", "Alamat IP", "Masuk", "Terakhir aktif"],
+          sesi.map((s) => [h("span", { title: s.user_agent || "", text: perangkat(s.user_agent) }), orDash(s.ip), formatDateTime(s.created_at), formatDateTime(s.last_seen_at)]))
+        : h("p", { class: "text-sm text-muted-foreground-1", text: "Tidak sedang masuk di perangkat mana pun." })),
     h("section", { "aria-labelledby": "h-enroll" },
       h("h2", { id: "h-enroll", class: "mb-3 font-display text-2xl font-medium tracking-tight", text: "Pendaftaran" }),
       u.enrollments.length

@@ -43,7 +43,8 @@ export function startSession(resp) {
 }
 
 export async function logout() {
-  try { await api.post("/logout"); } catch { /* sisi server stateless */ }
+  // Backend mengakhiri sesi milik token ini; bila gagal dijangkau, token tetap dibuang dari peramban.
+  try { await api.post("/logout"); } catch { /* lanjut keluar di sisi peramban */ }
   session.clear();
   api.go("/login/");
 }

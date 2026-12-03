@@ -42,10 +42,20 @@ async function api(path, { method = "GET", body, token } = {}) {
   return { status: res.status, data: await res.json().catch(() => null) };
 }
 
-async function login(email, password) {
+// Satu akun hanya boleh aktif di dua perangkat, dan login berikutnya mengeluarkan sesi yang paling lama tidak dipakai. Karena
+// itu login lewat API dipakai ulang selama sesinya masih hidup; bila tidak, uji yang berkali-kali
+// "masuk" akan mengeluarkan halaman peramban yang sedang diujinya sendiri.
+const sesiAPI = new Map();
+async function loginBaru(email, password) {
   const r = await api("/login", { method: "POST", body: { email, password } });
   assert.equal(r.status, 200, "login API " + email);
+  sesiAPI.set(email, r.data);
   return r.data;
+}
+async function login(email, password) {
+  const ada = sesiAPI.get(email);
+  if (ada && (await api("/me", { token: ada.token })).status === 200) return ada;
+  return loginBaru(email, password);
 }
 
 async function newPage({ viewport = { width: 1280, height: 900 }, colorScheme = "light", session } = {}) {
@@ -756,6 +766,60 @@ test("admin: pengguna dicari dan disaring; detail menonaktifkan dan mengubah per
   await page.goto(WEB + "/admin/users-detail/?id=tidak-ada");
   await until(() => page.getByText("Pengguna tidak ditemukan.").isVisible(), "id asing ditolak dengan pesan");
   await noLeakyText(page, "detail pengguna");
+  noIssues();
+  await context.close();
+});
+
+test("sesi: perangkat ketiga mengeluarkan yang terlama; admin melihat perangkat dan mengeluarkan semuanya", async () => {
+  const d = await registerAPI("d"); // sesi pertama (pendaftaran)
+  const kedua = await loginBaru(d.email, PASSWORD);
+  assert.equal((await api("/me", { token: d.token })).status, 200, "dua perangkat boleh masuk bersamaan");
+
+  // perangkat pertama dibuka di peramban, lalu akun masuk di perangkat ketiga
+  // (token dipasang sekali lewat evaluate, bukan skrip awal yang memasangnya lagi di setiap muat halaman)
+  const p1 = await newPage();
+  await p1.page.goto(WEB + "/login/");
+  await p1.page.evaluate((t) => localStorage.setItem("pdk_token", t), d.token);
+  await p1.page.goto(WEB + "/modul/?slug=beranda");
+  await p1.page.getByRole("button", { name: "Keluar" }).waitFor();
+  const ketiga = await loginBaru(d.email, PASSWORD);
+  await p1.page.goto(WEB + "/modul/?slug=beranda");
+  await p1.page.waitForURL("**/login/?sesi=berakhir");
+  await until(() => p1.page.locator("#notice").isVisible(), "pemberitahuan sesi berakhir");
+  assert.match(await p1.page.locator("#notice").textContent(), /dua perangkat/);
+  assert.equal(await p1.page.evaluate(() => localStorage.getItem("pdk_token")), null, "token yang tergeser dibersihkan");
+  await p1.context.close();
+  assert.equal((await api("/me", { token: kedua.token })).status, 200, "perangkat kedua tetap masuk");
+  assert.equal((await api("/me", { token: ketiga.token })).status, 200, "perangkat ketiga masuk");
+
+  const { context, page } = await authed(ADMIN);
+  await page.goto(WEB + `/admin/users-detail/?id=${d.id}`);
+  await adminReady(page);
+  const bagian = page.locator("section[aria-labelledby=h-sesi]");
+  await bagian.getByRole("heading", { name: "Perangkat yang sedang masuk" }).waitFor();
+  assert.equal(await bagian.locator("tbody tr").count(), 2, "dua perangkat tercatat");
+  assert.match(await page.locator("#sesi-tergeser").textContent(), /1 kali tergeser/);
+  await noLeakyText(page, "detail pengguna dengan sesi");
+  await shot(page, "24b-admin-detail-sesi-light");
+
+  await bagian.getByRole("button", { name: "Keluarkan dari semua perangkat" }).click();
+  const dlg = page.locator("dialog[open]");
+  await dlg.getByRole("button", { name: "Keluarkan" }).click();
+  await dlg.waitFor({ state: "detached" });
+  await until(() => bagian.getByText("Tidak sedang masuk di perangkat mana pun.").isVisible(), "daftar perangkat kosong");
+  assert.equal(await bagian.getByRole("button", { name: "Keluarkan dari semua perangkat" }).isDisabled(), true);
+  assert.equal((await api("/me", { token: kedua.token })).status, 401, "perangkat kedua dikeluarkan");
+  assert.equal((await api("/me", { token: ketiga.token })).status, 401, "perangkat ketiga dikeluarkan");
+  await loginBaru(d.email, PASSWORD); // akun tetap aktif: pemilik dapat masuk lagi
+
+  // keluar lewat tombol mengakhiri sesinya di server, bukan hanya di peramban
+  const p2 = await authed({ email: d.email, password: PASSWORD });
+  const token = (await login(d.email, PASSWORD)).token;
+  await p2.page.goto(WEB + "/modul/?slug=beranda");
+  await p2.page.getByRole("button", { name: "Keluar" }).click();
+  await p2.page.waitForURL("**/login/");
+  assert.equal((await api("/me", { token })).status, 401, "token tidak berlaku lagi setelah keluar");
+  await p2.context.close();
   noIssues();
   await context.close();
 });

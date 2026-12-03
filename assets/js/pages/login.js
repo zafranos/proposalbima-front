@@ -9,7 +9,7 @@ initAsciiLogo();
 
 const notice = document.getElementById("notice");
 if (new URLSearchParams(location.search).get("sesi") === "berakhir") {
-  notice.textContent = "Sesi Anda berakhir. Silakan masuk lagi.";
+  notice.textContent = "Sesi Anda berakhir. Silakan masuk lagi. Satu akun dapat aktif di paling banyak dua perangkat; masuk di perangkat berikutnya mengakhiri sesi yang paling lama tidak dipakai.";
   notice.classList.remove("hidden");
 }
 

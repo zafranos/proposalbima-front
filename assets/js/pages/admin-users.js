@@ -6,7 +6,7 @@ import { renderPager } from "../admin/pager.js";
 
 // Semua const yang dipakai fungsi di bawah harus dideklarasikan SEBELUM `await` tingkat modul
 // (kalau tidak, fungsi yang dipanggil saat await berjalan membaca const yang belum terinisialisasi).
-const DEFAULTS = { q: "", role: "", aktif: "", page: "1" };
+const DEFAULTS = { q: "", role: "", aktif: "", tergeser: "", page: "1" };
 const METODE = { password: "Email", google: "Google" };
 const query = readQuery(DEFAULTS);
 const state = document.getElementById("state");
@@ -17,17 +17,21 @@ let seq = 0;
 if (await startAdmin("pengguna")) {
   if (!["", "user", "admin"].includes(query.role)) query.role = "";
   if (!["", "true", "false"].includes(query.aktif)) query.aktif = "";
+  if (!["", "true"].includes(query.tergeser)) query.tergeser = "";
   const qInput = h("input", { type: "search", class: INPUT, value: query.q, autocomplete: "off", placeholder: "Nama atau email" });
   const roleSel = select([["", "Semua"], ["user", "Peserta"], ["admin", "Admin"]], query.role);
   const aktifSel = select([["", "Semua"], ["true", "Aktif"], ["false", "Nonaktif"]], query.aktif);
+  // Akun yang sesinya pernah tergeser login di perangkat lain: petunjuk akun dipakai melebihi batas perangkat.
+  const geserSel = select([["", "Semua"], ["true", "Pernah tergeser"]], query.tergeser);
   mount(document.getElementById("filters"),
-    h("form", { role: "search", class: "grid gap-3 sm:grid-cols-3", on: { submit: (e) => e.preventDefault() } },
-      field("f-q", "Cari", qInput), field("f-role", "Peran", roleSel), field("f-aktif", "Status akun", aktifSel)));
+    h("form", { role: "search", class: "grid gap-3 sm:grid-cols-2 lg:grid-cols-4", on: { submit: (e) => e.preventDefault() } },
+      field("f-q", "Cari", qInput), field("f-role", "Peran", roleSel), field("f-aktif", "Status akun", aktifSel), field("f-tergeser", "Sesi", geserSel)));
 
   const reload = () => { query.page = "1"; load(); };
   qInput.addEventListener("input", debounce(() => { query.q = qInput.value.trim(); reload(); }));
   roleSel.addEventListener("change", () => { query.role = roleSel.value; reload(); });
   aktifSel.addEventListener("change", () => { query.aktif = aktifSel.value; reload(); });
+  geserSel.addEventListener("change", () => { query.tergeser = geserSel.value; reload(); });
   await load();
 }
 
@@ -36,7 +40,7 @@ async function load() {
   writeQuery(query, DEFAULTS);
   mount(state, loadingState());
   const p = new URLSearchParams({ limit: "20", page: query.page });
-  for (const k of ["q", "role", "aktif"]) if (query[k]) p.set(k, query[k]);
+  for (const k of ["q", "role", "aktif", "tergeser"]) if (query[k]) p.set(k, query[k]);
   try {
     const res = await api.get("/admin/users?" + p);
     if (mine !== seq) return; // jawaban usang: permintaan yang lebih baru sudah berjalan
@@ -64,6 +68,7 @@ function render(res) {
       u.role === "admin" ? badge("Admin", "ok") : badge("Peserta"),
       h("div", { class: "space-y-1" },
         u.is_active ? badge("Aktif", "ok") : badge("Nonaktif", "danger"),
+        u.sessions_evicted > 0 ? h("div", {}, badge(`Sesi tergeser ${u.sessions_evicted} kali`, "pending")) : null,
         h("div", { class: "text-xs text-muted-foreground-1", text: (u.auth_methods || []).map((m) => METODE[m] || m).join(", ") })),
       u.enrollments.length
         ? h("div", { class: "space-y-1" }, u.enrollments.map((e) => h("div", { class: "flex flex-wrap items-center gap-1.5" }, enrollmentBadge(e))))

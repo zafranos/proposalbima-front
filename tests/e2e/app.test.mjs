@@ -802,6 +802,19 @@ test("sesi: perangkat ketiga mengeluarkan yang terlama; admin melihat perangkat 
   await noLeakyText(page, "detail pengguna dengan sesi");
   await shot(page, "24b-admin-detail-sesi-light");
 
+  // daftar pengguna: akun yang sesinya pernah tergeser ditandai dan dapat disaring
+  await page.goto(WEB + "/admin/users/");
+  await adminReady(page);
+  await page.getByLabel("Sesi", { exact: true }).selectOption("true");
+  const baris = page.getByRole("row", { name: new RegExp(d.email) });
+  await baris.waitFor();
+  assert.match(await baris.textContent(), /Sesi tergeser 1 kali/);
+  await until(async () => (await page.locator("tbody tr").allTextContents()).every((t) => /Sesi tergeser/.test(t)), "saringan hanya menampilkan akun yang sesinya tergeser");
+  assert.match(page.url(), /tergeser=true/);
+  await shot(page, "24c-admin-pengguna-tergeser-light");
+  await page.goto(WEB + `/admin/users-detail/?id=${d.id}`);
+  await adminReady(page);
+
   await bagian.getByRole("button", { name: "Keluarkan dari semua perangkat" }).click();
   const dlg = page.locator("dialog[open]");
   await dlg.getByRole("button", { name: "Keluarkan" }).click();

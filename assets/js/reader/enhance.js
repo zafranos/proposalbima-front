@@ -113,55 +113,36 @@ function wrapPre(pre, isCard, title) {
   }
 }
 
-// Bagian "Gerbang lulus" dan "Perbaikan" dilipat. Heading h2-nya tetap di luar lipatan, jadi daftar
-// isi dan tautan #anchor tetap bekerja. Gerbang lulus menjadi satu lipatan; Perbaikan menjadi satu
-// lipatan per gejala, yaitu paragraf yang dibuka teks tebal, beserta isi sesudahnya sampai gejala berikutnya.
+// Bagian "Gerbang lulus", "Perbaikan", dan "Yang perlu diperhatikan ..." masing-masing menjadi satu
+// lipatan (tertutup bawaan) yang ringkasannya menyebut jumlah butirnya. Heading h2-nya tetap di luar
+// lipatan, jadi daftar isi dan tautan #anchor tetap bekerja; isi bagian tampil apa adanya saat dibuka.
+const LIPATAN = [
+  { cocok: (t) => t === "Gerbang lulus", fold: "gerbang", ikon: "list-checks", label: (n) => `Periksa ${n} butir sebelum lanjut`, hitung: butirDaftar },
+  { cocok: (t) => t === "Perbaikan", fold: "perbaikan", ikon: "wrench", label: (n) => `Lihat ${n} kendala dan cara memperbaikinya`, hitung: paragrafTebal },
+  { cocok: (t) => t.startsWith("Yang perlu diperhatikan"), fold: "skema", ikon: "info", label: (n) => `Lihat ${n} catatan menurut skema`, hitung: butirDaftar },
+];
+
 function foldSections(root) {
   root.querySelectorAll("h2").forEach((h2) => {
-    const title = h2.textContent.trim();
-    if (title !== "Gerbang lulus" && title !== "Perbaikan") return;
+    const jenis = LIPATAN.find((j) => j.cocok(h2.textContent.trim()));
+    if (!jenis) return;
     const nodes = [];
     for (let n = h2.nextElementSibling; n && !/^H[12]$/.test(n.tagName); n = n.nextElementSibling) nodes.push(n);
     if (!nodes.length) return;
-    const group = h("div", { class: "fold", data: { fold: title === "Perbaikan" ? "perbaikan" : "gerbang" } });
-    if (title === "Gerbang lulus") {
-      const butir = nodes.filter((n) => n.tagName === "UL" || n.tagName === "OL").reduce((a, l) => a + l.children.length, 0);
-      nodes[0].before(group);
-      group.append(foldItem(butir ? `Periksa ${butir} butir sebelum lanjut` : "Tampilkan gerbang lulus", nodes, "list-checks"));
-    } else {
-      let items = [], cur = null;
-      for (const n of nodes) {
-        const lead = gejala(n);
-        if (lead) { cur = { lead, nodes: [] }; items.push(cur); }
-        if (!cur) continue; // pengantar sebelum gejala pertama tetap di luar lipatan
-        if (lead) { if (lead.rest) cur.nodes.push(lead.rest); } else cur.nodes.push(n);
-      }
-      if (!items.length) return;
-      items[0].lead.el.before(group);
-      for (const it of items) {
-        group.append(foldItem(it.lead.text, it.nodes));
-        it.lead.el.remove();
-      }
-    }
+    const n = jenis.hitung(nodes);
+    const group = h("div", { class: "fold", data: { fold: jenis.fold } });
+    nodes[0].before(group);
+    group.append(foldItem(n ? jenis.label(n) : "Tampilkan " + h2.textContent.trim().toLowerCase(), nodes, jenis.ikon));
   });
 }
 
-// Paragraf yang dibuka <strong> adalah judul gejala. Teks sesudah <strong> (bila ada) menjadi isi lipatan.
-function gejala(el) {
-  if (el.tagName !== "P") return null;
-  const first = el.firstChild;
-  const strong = first && first.nodeType === 1 && first.tagName === "STRONG" ? first : null;
-  if (!strong) return null;
-  const text = strong.textContent.trim();
-  strong.remove();
-  let rest = null;
-  if (el.textContent.trim()) {
-    while (el.firstChild && el.firstChild.nodeType === 3 && !el.firstChild.nodeValue.trim()) el.firstChild.remove();
-    if (el.firstChild && el.firstChild.nodeType === 3) el.firstChild.nodeValue = el.firstChild.nodeValue.replace(/^\s+/, "");
-    rest = h("p");
-    rest.append(...el.childNodes);
-  }
-  return { el, text, rest };
+function butirDaftar(nodes) {
+  return nodes.filter((n) => n.tagName === "UL" || n.tagName === "OL").reduce((a, l) => a + l.children.length, 0);
+}
+
+// Perbaikan: tiap kendala ditulis sebagai paragraf yang dibuka teks tebal.
+function paragrafTebal(nodes) {
+  return nodes.filter((n) => n.tagName === "P" && n.firstChild && n.firstChild.nodeType === 1 && n.firstChild.tagName === "STRONG").length;
 }
 
 function foldItem(label, nodes, iconName = "") {

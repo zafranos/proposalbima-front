@@ -240,43 +240,54 @@ test("isian peserta pada prompt disorot, diberi petunjuk, dan tetap utuh saat di
   await context.close();
 });
 
-test("gerbang lulus dan perbaikan dilipat; isian [sebutkan] di prompt perbaikan disorot dan tetap utuh saat disalin", async () => {
+test("gerbang lulus, perbaikan, dan catatan skema masing-masing satu lipatan; isian [sebutkan] disorot dan tetap utuh saat disalin", async () => {
   const { context, page } = await authed(userA);
   await page.goto(WEB + "/modul/?slug=modul-1");
   await page.locator("[data-card]").first().waitFor();
 
   // Heading tetap di luar lipatan, jadi daftar isi masih menunjuknya.
-  for (const t of ["Gerbang lulus", "Perbaikan"]) {
+  for (const t of ["Gerbang lulus", "Perbaikan", "Yang perlu diperhatikan menurut skema"]) {
     assert.equal(await page.locator("#content h2", { hasText: t }).count(), 1, "heading " + t);
     assert.equal(await page.locator(`[data-toc]`, { hasText: t }).first().count(), 1, "daftar isi memuat " + t);
   }
-  const gerbang = page.locator('.fold[data-fold="gerbang"] details');
-  assert.equal(await gerbang.count(), 1, "gerbang lulus satu lipatan");
-  assert.equal(await gerbang.evaluate((d) => d.open), false, "tertutup bawaan");
-  const n = Number((await gerbang.locator("summary").textContent()).match(/^Periksa (\d+) butir sebelum lanjut$/)[1]);
-  assert.equal(await gerbang.locator("li").count(), n, "jumlah butir di ringkasan sama dengan isinya");
-  await gerbang.locator("summary").click();
+  await page.locator('.fold[data-fold="gerbang"]').scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollBy(0, -80));
+  await shot(page, "05b-lipatan");
+  const satu = async (fold, pola, isi) => {
+    const d = page.locator(`.fold[data-fold="${fold}"] details`);
+    assert.equal(await d.count(), 1, fold + ": satu lipatan");
+    assert.equal(await d.evaluate((x) => x.open), false, fold + ": tertutup bawaan");
+    const m = (await d.locator("summary").textContent()).match(pola);
+    assert.ok(m, fold + ": ringkasan menyebut jumlah");
+    assert.equal(Number(m[1]), await isi(d), fold + ": jumlah di ringkasan sama dengan isinya");
+    await d.locator("summary").click();
+    return d;
+  };
+  const gerbang = await satu("gerbang", /^Periksa (\d+) butir sebelum lanjut$/, (d) => d.locator("li").count());
   assert.ok(await gerbang.locator("li").first().isVisible(), "butir tampil setelah dibuka");
+  const skema = await satu("skema", /^Lihat (\d+) catatan menurut skema$/, (d) => d.locator("li").count());
+  assert.ok(await skema.getByText("PTM, PDD, dan PMDSU.").isVisible(), "isi catatan tampil apa adanya");
 
-  const lipat = page.locator('.fold[data-fold="perbaikan"] details');
-  assert.ok((await lipat.count()) >= 4, "satu lipatan per gejala");
-  assert.deepEqual(await lipat.evaluateAll((ds) => ds.filter((d) => d.open).length), 0, "semua tertutup bawaan");
-  assert.equal(await page.locator("#content > p > strong").filter({ hasText: /^AI menyebut angka/ }).count(), 0, "judul gejala pindah ke ringkasan lipatan");
-
-  const item = lipat.filter({ hasText: "AI menyebut angka tanpa tautan" });
-  assert.equal(await item.locator("mark").isVisible(), false, "isi lipatan tersembunyi sebelum dibuka");
-  await item.locator("summary").click();
-  assert.equal(await item.locator("mark").textContent(), "[sebutkan]");
-  assert.ok(await item.getByText("Ganti dulu bagian yang disorot, lalu salin.").isVisible(), "petunjuk isian");
-  await item.getByRole("button", { name: "Salin" }).click();
+  const perbaikan = page.locator('.fold[data-fold="perbaikan"] details');
+  assert.equal(await perbaikan.locator("mark").first().isVisible(), false, "isi tersembunyi sebelum dibuka");
+  await satu("perbaikan", /^Lihat (\d+) kendala dan cara memperbaikinya$/, (d) => d.locator(".fold-body > p > strong:first-child").count());
+  const blok = perbaikan.locator(".code-block").filter({ hasText: "Fakta berikut Anda sebutkan" });
+  assert.equal(await blok.locator("mark").textContent(), "[sebutkan]");
+  assert.ok(await perbaikan.getByText("Ganti dulu bagian yang disorot, lalu salin.").first().isVisible(), "petunjuk isian");
+  await blok.getByRole("button", { name: "Salin" }).click();
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   assert.ok(clip.includes("[sebutkan]"), "penanda tetap ada di salinan");
-  assert.equal(await item.locator("pre").evaluate((el) => el.textContent.replace(/\n$/, "")), clip, "sorotan tidak mengubah teks");
+  assert.equal(await blok.locator("pre").evaluate((el) => el.textContent.replace(/\n$/, "")), clip, "sorotan tidak mengubah teks");
 
-  // Gejala tanpa prompt (paragraf tebal ditambah teks) tetap terlipat dengan isinya.
-  const sesi = lipat.filter({ hasText: "Sesi terputus" });
-  await sesi.locator("summary").click();
-  assert.match(await sesi.locator(".fold-body").textContent(), /^Minta AI membaca ulang/);
+  // Di setiap modul alur, ketiga bagian itu terlipat seluruhnya.
+  for (let i = 0; i <= 8; i++) {
+    await page.goto(WEB + `/modul/?slug=modul-${i}`);
+    await page.locator("[data-card]").first().waitFor();
+    const sisa = await page.evaluate(() => [...document.querySelectorAll("#content h2")]
+      .filter((e) => /^(Gerbang lulus|Perbaikan|Yang perlu diperhatikan)/.test(e.textContent.trim()))
+      .map((h) => { const s = []; for (let n = h.nextElementSibling; n && n.tagName !== "H2"; n = n.nextElementSibling) s.push(n.tagName + "." + n.className); return s.join(","); }));
+    assert.ok(sisa.length >= 2 && sisa.every((x) => x === "DIV.fold"), `modul-${i}: ${JSON.stringify(sisa)}`);
+  }
   noIssues();
   await context.close();
 });

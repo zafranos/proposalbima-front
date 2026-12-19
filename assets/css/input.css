@@ -223,8 +223,8 @@ html.dark { color-scheme: dark; }
   .article { @apply text-[1.0625rem] leading-[1.8] text-foreground; }
   .article > :where(* + *) { margin-top: 1.15em; }
   .article :where(h1) { @apply font-display text-4xl font-medium leading-[1.08] tracking-tight sm:text-5xl; margin-top: 0; }
-  .article :where(h2) { @apply font-display text-3xl font-medium leading-tight tracking-tight; margin-top: 2.6em; }
-  .article :where(h3) { @apply font-display text-2xl font-medium leading-snug tracking-tight; margin-top: 2.1em; }
+  .article :where(h2) { @apply font-display text-3xl font-medium leading-tight tracking-tight; margin-top: 1.55em; }
+  .article :where(h3) { @apply font-display text-2xl font-medium leading-snug tracking-tight; margin-top: 1.4em; }
   .article :where(h4) { @apply text-base font-semibold; margin-top: 1.7em; }
   .article :where(h2, h3, h4) + :where(*) { margin-top: 0.7em; }
   .article :where(a) { @apply font-medium text-primary-700 underline decoration-primary-300 underline-offset-4 transition-colors hover:decoration-primary-700 dark:text-primary-300 dark:decoration-primary-700 dark:hover:decoration-primary-300; }
@@ -252,7 +252,9 @@ html.dark { color-scheme: dark; }
 
   /* Lipatan bagian Gerbang lulus dan Perbaikan (pola akordeon Preline): satu kartu bergaris
      pemisah; summary memakai ikon sendiri, isi tetap dapat dicari dengan Cari di halaman. */
-  .fold { @apply my-6 divide-y divide-line-2 overflow-hidden rounded-2xl border border-line-2 bg-layer; }
+  /* Bagian terlipat berturut-turut cukup dipisah jarak pendek: isinya sudah tersembunyi. */
+  .article :where(.fold) + :where(h2) { margin-top: 1.3em; }
+  .fold { @apply my-4 divide-y divide-line-2 overflow-hidden rounded-2xl border border-line-2 bg-layer; }
   .fold summary { @apply flex cursor-pointer list-none items-start gap-3 px-5 py-4 font-semibold leading-snug text-foreground transition-colors hover:bg-muted/60; }
   .fold summary::-webkit-details-marker { display: none; }
   .fold summary .fold-chevron { @apply ms-auto mt-0.5 size-5 shrink-0 text-muted-foreground-1 transition-transform; }

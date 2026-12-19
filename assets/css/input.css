@@ -115,7 +115,7 @@ html.dark { color-scheme: dark; }
 @layer components {
   /* ── Tata letak ── */
   .container-page { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8; }
-  .section { @apply py-16 sm:py-24; }
+  .section { @apply py-12 sm:py-16; }
 
   /* ── Merek ── */
   .brand { @apply inline-flex items-center gap-2.5 rounded-lg font-display text-lg font-semibold tracking-tight whitespace-nowrap text-foreground sm:text-xl; }

@@ -158,7 +158,11 @@ test("daftar, menunggu persetujuan, pratinjau, modul terkunci", async () => {
   assert.ok((await locked.count()) >= 7, "modul penuh harus terkunci saat pratinjau");
   assert.ok((await locked.filter({ hasText: "Modul 2" }).count()) >= 1);
   assert.equal(await page.locator("#nav a", { hasText: "Modul 0" }).count(), 1, "Modul 0 terbuka saat pratinjau");
-  // Folder aturan tercantum tetapi terkunci: tanpa tombol unduh, dan backend menolak.
+  assert.equal(await page.locator('section[aria-labelledby="unduhan-judul"]').count(), 0, "Beranda tanpa blok unduhan; folder aturan diunduh di Modul 0");
+  await shot(page, "02-beranda-pratinjau");
+
+  // Modul 0: folder aturan tercantum tetapi terkunci, tanpa tombol unduh, dan backend menolak.
+  await page.goto(WEB + "/modul/?slug=modul-0");
   const unduhan = page.locator('section[aria-labelledby="unduhan-judul"]');
   await unduhan.waitFor();
   assert.equal(await unduhan.locator("button").count(), 0, "tidak ada tombol unduh saat pratinjau");
@@ -168,8 +172,6 @@ test("daftar, menunggu persetujuan, pratinjau, modul terkunci", async () => {
   assert.equal((await api("/berkas/pustaka-aturan", { token: tokPratinjau })).status, 403, "unduhan ditolak saat pratinjau");
   await unduhan.scrollIntoViewIfNeeded();
   await shot(page, "02b-unduhan-terkunci");
-  await page.evaluate(() => scrollTo(0, 0));
-  await shot(page, "02-beranda-pratinjau");
 
   await page.goto(WEB + "/modul/?slug=modul-2");
   await page.locator("#content h1").waitFor();

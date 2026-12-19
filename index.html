@@ -57,11 +57,42 @@
           </p>
         </div>
 
-        <!-- Panggung: logo ZafranOS sebagai animasi ASCII pada kanvas (assets/js/ascii-logo.js) -->
-        <div class="relative mx-auto w-full max-w-xl lg:col-span-6 lg:max-w-none">
+        <!-- Pratinjau produk: cuplikan halaman modul (statis, dekoratif). Teksnya diambil dari Modul 1. -->
+        <figure class="hero-preview relative mx-auto w-full max-w-xl animate-rise lg:col-span-6 lg:max-w-none" role="img" aria-label="Cuplikan halaman modul: prompt siap salin dengan isian bertanda stabilo, tombol Salin prompt, dan gerbang lulus yang dicentang">
           <div class="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-primary-200/50 via-transparent to-marker/30 blur-2xl dark:from-primary-700/30 dark:to-marker/10"></div>
-          <canvas id="ascii-hero" class="ascii-stage" data-ascii-logo role="img" aria-label="Logo ZafranOS sebagai animasi ASCII"></canvas>
-        </div>
+          <div aria-hidden="true" class="overflow-hidden rounded-3xl border border-layer-line bg-layer shadow-lift">
+            <div class="flex items-center justify-between gap-3 border-b border-line-2 px-5 py-3">
+              <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary-700 dark:text-primary-300"><!--@icon book-open | size-4-->Modul 1</span>
+              <span class="chip chip-success chip-dot">Akses penuh</span>
+            </div>
+            <div class="px-5 pb-5 pt-4 sm:px-6 sm:pb-16">
+              <p class="font-display text-2xl font-medium leading-tight tracking-tight">Mencatat skema dan menghimpun rekam jejak</p>
+              <p class="mt-2 text-sm text-muted-foreground-1">Keluaran: <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[12.5px] text-primary-800 dark:text-primary-200">00-konteks.md</code> <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[12.5px] text-primary-800 dark:text-primary-200">00-rekam-jejak.md</code></p>
+              <div class="mt-5 overflow-hidden rounded-2xl border border-line-2">
+                <div class="flex items-center justify-between gap-3 border-b border-line-2 bg-primary-50 px-4 py-2.5 dark:bg-primary-950">
+                  <span class="flex min-w-0 items-center gap-2 text-sm font-semibold text-primary-900 dark:text-primary-100"><!--@icon sparkles | size-4 text-primary-700 dark:text-primary-300--><span class="truncate">Prompt untuk disalin</span></span>
+                  <span class="btn btn-primary btn-sm pointer-events-none"><!--@icon copy | size-3.5-->Salin prompt</span>
+                </div>
+                <p class="whitespace-pre-wrap break-words px-4 py-4 font-mono text-[12.5px] leading-[1.8] text-foreground">Saya <mark>[ISI: nama lengkap sesuai PDDIKTI]</mark>, dosen di <mark>[ISI: nama perguruan tinggi]</mark>.
+Profil SINTA saya: <mark>[ISI: tautan]</mark>
+Skema yang saya pilih: <mark>[ISI: salah satu dari PDP-Afirmasi, PDP, PTM, PDD, PMDSU, PF, PKPT, Riset Terapan]</mark>
+<span class="text-muted-foreground-1">Bila salah satu baris di atas masih memuat tanda [ISI:, beri tahu saya dan berhenti.</span></p>
+              </div>
+              <div class="mt-4 rounded-2xl border border-line-2">
+                <p class="flex items-center gap-3 border-b border-line-2 px-4 py-3 text-sm font-semibold"><!--@icon list-checks | size-5 shrink-0 text-primary-700 dark:text-primary-300-->Gerbang lulus<span class="ms-auto text-xs font-medium text-muted-foreground-1">3 dari 11</span></p>
+                <ul class="space-y-2.5 px-4 py-3 text-sm text-muted-foreground-1">
+                  <li class="flex items-start gap-2.5"><span class="mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"><!--@icon check | size-3--></span>Kedua berkas ada di folder kerja</li>
+                  <li class="flex items-start gap-2.5"><span class="mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"><!--@icon check | size-3--></span>Skema sama dengan pilihan di BIMA atau Hiliriset</li>
+                  <li class="flex items-start gap-2.5"><span class="mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"><!--@icon check | size-3--></span>Setiap fakta dari web punya tautan dan kutipan</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div aria-hidden="true" class="absolute -bottom-6 -start-3 hidden items-center gap-2.5 rounded-2xl border border-layer-line bg-layer px-4 py-3 shadow-lift sm:flex lg:-start-8">
+            <span class="grid size-9 place-items-center rounded-xl bg-marker-soft text-marker-ink"><!--@icon highlighter | size-5--></span>
+            <span class="text-sm leading-tight"><span class="block font-semibold">Isian disorot</span><span class="text-muted-foreground-1">ganti, lalu salin</span></span>
+          </div>
+        </figure>
       </div>
     </section>
 
@@ -111,7 +142,7 @@
           <li class="relative pb-8 ps-9 last:pb-0"><span class="absolute start-0 top-2 size-3 -translate-x-1/2 rounded-full border-2 border-primary-900 bg-primary-300" aria-hidden="true"></span><p class="text-xs font-semibold uppercase tracking-wider text-primary-200/80" data-field="label">Modul 4</p><p class="mt-1 font-display text-2xl font-medium leading-snug text-white"><span data-field="title">Menulis Pendahuluan</span> <span class="text-white/60" data-field="code" data-optional hidden></span></p></li>
           <li class="relative pb-8 ps-9 last:pb-0"><span class="absolute start-0 top-2 size-3 -translate-x-1/2 rounded-full border-2 border-primary-900 bg-primary-300" aria-hidden="true"></span><p class="text-xs font-semibold uppercase tracking-wider text-primary-200/80" data-field="label">Modul 5</p><p class="mt-1 font-display text-2xl font-medium leading-snug text-white"><span data-field="title">Menulis Metode, diagram alir, dan jadwal</span> <span class="text-white/60" data-field="code" data-optional hidden></span></p></li>
           <li class="relative pb-8 ps-9 last:pb-0"><span class="absolute start-0 top-2 size-3 -translate-x-1/2 rounded-full border-2 border-primary-900 bg-primary-300" aria-hidden="true"></span><p class="text-xs font-semibold uppercase tracking-wider text-primary-200/80" data-field="label">Modul 6</p><p class="mt-1 font-display text-2xl font-medium leading-snug text-white"><span data-field="title">Hasil yang diharapkan dan anggaran</span> <span class="text-white/60" data-field="code" data-optional hidden></span></p></li>
-          <li class="relative pb-8 ps-9 last:pb-0"><span class="absolute start-0 top-2 size-3 -translate-x-1/2 rounded-full border-2 border-primary-900 bg-primary-300" aria-hidden="true"></span><p class="text-xs font-semibold uppercase tracking-wider text-primary-200/80" data-field="label">Modul 7</p><p class="mt-1 font-display text-2xl font-medium leading-snug text-white"><span data-field="title">Judul, ringkasan, kata kunci, dan perakitan</span> <span class="text-white/60" data-field="code" data-optional hidden></span></p></li>
+          <li class="relative pb-8 ps-9 last:pb-0"><span class="absolute start-0 top-2 size-3 -translate-x-1/2 rounded-full border-2 border-primary-900 bg-primary-300" aria-hidden="true"></span><p class="text-xs font-semibold uppercase tracking-wider text-primary-200/80" data-field="label">Modul 7</p><p class="mt-1 font-display text-2xl font-medium leading-snug text-white"><span data-field="title">Judul, ringkasan, kata kunci, dan perakitan ke template</span> <span class="text-white/60" data-field="code" data-optional hidden></span></p></li>
           <li class="relative pb-8 ps-9 last:pb-0"><span class="absolute start-0 top-2 size-3 -translate-x-1/2 rounded-full border-2 border-primary-900 bg-primary-300" aria-hidden="true"></span><p class="text-xs font-semibold uppercase tracking-wider text-primary-200/80" data-field="label">Modul 8</p><p class="mt-1 font-display text-2xl font-medium leading-snug text-white"><span data-field="title">Menilai sendiri dan mengisi sistem</span> <span class="text-white/60" data-field="code" data-optional hidden></span></p></li>
         </ol>
       </div>

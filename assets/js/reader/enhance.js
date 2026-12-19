@@ -3,10 +3,11 @@
 import { withBase } from "../api.js";
 import { copyText, h, icon, scrollRegion, toast } from "../ui.js";
 
-// Isian yang harus peserta ganti sebelum prompt ditempel, ditulis [ISI: ...] di dalam pagar kode.
-// Disorot tanpa mengubah teks, jadi salinan tetap utuh. Tanda lain di dalam prompt, mis. [sebutkan]
-// atau [BUTUH RUJUKAN], adalah bagian dari bentuk jawaban yang diminta dari AI, jadi tidak disorot.
-const MARKER = /\[ISI[^\]\n]*\]/g;
+// Isian yang harus peserta ganti sebelum prompt ditempel, di dalam pagar kode: [ISI: ...] di prompt
+// utama, [sebutkan ...] di prompt perbaikan, dan [tulis ...]. Disorot tanpa mengubah teks, jadi salinan
+// tetap utuh. Tanda lain, mis. [BUTUH RUJUKAN] atau [NAMA MITRA 1], adalah bentuk jawaban yang diminta
+// dari AI, jadi tidak disorot.
+const MARKER = /\[(?:ISI|sebutkan|tulis)\b[^\]\n]*\]/g;
 
 const COPY_BTN = "btn btn-primary btn-sm";
 
@@ -15,6 +16,7 @@ export function enhanceContent(root, { salinTeks = "", download } = {}) {
   highlightMarkers(root);
   cardify(root);
   copyOtherPre(root);
+  foldSections(root);
   if (salinTeks) addInstructionCopy(root, salinTeks);
   // Urutan penting: tangkap id unduhan dari href asli SEBELUM href diberi awalan situs.
   interceptDownloads(root, download);
@@ -106,6 +108,71 @@ function wrapPre(pre, isCard, title) {
   }
   pre.replaceWith(wrap);
   wrap.append(pre);
+  if (!isCard && pre.querySelector("mark")) {
+    wrap.before(h("p", { class: "code-hint" }, icon("highlighter", "size-4 shrink-0"), h("span", { text: "Ganti dulu bagian yang disorot, lalu salin." })));
+  }
+}
+
+// Bagian "Gerbang lulus" dan "Perbaikan" dilipat. Heading h2-nya tetap di luar lipatan, jadi daftar
+// isi dan tautan #anchor tetap bekerja. Gerbang lulus menjadi satu lipatan; Perbaikan menjadi satu
+// lipatan per gejala, yaitu paragraf yang dibuka teks tebal, beserta isi sesudahnya sampai gejala berikutnya.
+function foldSections(root) {
+  root.querySelectorAll("h2").forEach((h2) => {
+    const title = h2.textContent.trim();
+    if (title !== "Gerbang lulus" && title !== "Perbaikan") return;
+    const nodes = [];
+    for (let n = h2.nextElementSibling; n && !/^H[12]$/.test(n.tagName); n = n.nextElementSibling) nodes.push(n);
+    if (!nodes.length) return;
+    const group = h("div", { class: "fold", data: { fold: title === "Perbaikan" ? "perbaikan" : "gerbang" } });
+    if (title === "Gerbang lulus") {
+      const butir = nodes.filter((n) => n.tagName === "UL" || n.tagName === "OL").reduce((a, l) => a + l.children.length, 0);
+      nodes[0].before(group);
+      group.append(foldItem(butir ? `Periksa ${butir} butir sebelum lanjut` : "Tampilkan gerbang lulus", nodes, "list-checks"));
+    } else {
+      let items = [], cur = null;
+      for (const n of nodes) {
+        const lead = gejala(n);
+        if (lead) { cur = { lead, nodes: [] }; items.push(cur); }
+        if (!cur) continue; // pengantar sebelum gejala pertama tetap di luar lipatan
+        if (lead) { if (lead.rest) cur.nodes.push(lead.rest); } else cur.nodes.push(n);
+      }
+      if (!items.length) return;
+      items[0].lead.el.before(group);
+      for (const it of items) {
+        group.append(foldItem(it.lead.text, it.nodes));
+        it.lead.el.remove();
+      }
+    }
+  });
+}
+
+// Paragraf yang dibuka <strong> adalah judul gejala. Teks sesudah <strong> (bila ada) menjadi isi lipatan.
+function gejala(el) {
+  if (el.tagName !== "P") return null;
+  const first = el.firstChild;
+  const strong = first && first.nodeType === 1 && first.tagName === "STRONG" ? first : null;
+  if (!strong) return null;
+  const text = strong.textContent.trim();
+  strong.remove();
+  let rest = null;
+  if (el.textContent.trim()) {
+    while (el.firstChild && el.firstChild.nodeType === 3 && !el.firstChild.nodeValue.trim()) el.firstChild.remove();
+    if (el.firstChild && el.firstChild.nodeType === 3) el.firstChild.nodeValue = el.firstChild.nodeValue.replace(/^\s+/, "");
+    rest = h("p");
+    rest.append(...el.childNodes);
+  }
+  return { el, text, rest };
+}
+
+function foldItem(label, nodes, iconName = "") {
+  const body = h("div", { class: "fold-body" });
+  body.append(...nodes);
+  return h("details", {},
+    h("summary", {},
+      iconName ? icon(iconName, "mt-0.5 size-5 shrink-0 text-primary-700 dark:text-primary-300") : null,
+      h("span", { text: label }),
+      icon("chevron-down", "fold-chevron")),
+    body);
 }
 
 function copyOtherPre(root) {

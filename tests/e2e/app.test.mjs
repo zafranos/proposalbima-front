@@ -218,12 +218,52 @@ test("isian peserta pada prompt disorot, diberi petunjuk, dan tetap utuh saat di
   assert.ok(clip.includes("[ISI: nama lengkap sesuai PDDIKTI]"), "penanda isian tidak boleh hilang dari salinan");
   assert.equal(await card.locator("pre").evaluate((el) => el.textContent.replace(/\n$/, "")), clip, "sorotan tidak boleh mengubah teks");
 
-  // Prompt modul lain tidak punya isian peserta: tanda seperti [sebutkan] adalah bentuk jawaban
-  // yang diminta dari AI, jadi tidak disorot dan petunjuk isian tidak muncul.
+  // Prompt utama Modul 6 tidak punya isian peserta, jadi kartunya tanpa sorotan dan tanpa petunjuk.
   await page.goto(WEB + "/modul/?slug=modul-6");
   await page.locator("[data-card]").first().waitFor();
-  assert.equal(await page.locator("[data-card] mark").count(), 0, "tanda milik AI tidak boleh disorot");
-  assert.equal(await page.getByText("Ganti dulu bagian yang disorot").count(), 0);
+  assert.equal(await page.locator("[data-card] mark").count(), 0, "kartu tanpa isian peserta tidak disorot");
+  assert.equal(await page.locator("[data-card]").getByText("Ganti dulu bagian yang disorot").count(), 0);
+  noIssues();
+  await context.close();
+});
+
+test("gerbang lulus dan perbaikan dilipat; isian [sebutkan] di prompt perbaikan disorot dan tetap utuh saat disalin", async () => {
+  const { context, page } = await authed(userA);
+  await page.goto(WEB + "/modul/?slug=modul-1");
+  await page.locator("[data-card]").first().waitFor();
+
+  // Heading tetap di luar lipatan, jadi daftar isi masih menunjuknya.
+  for (const t of ["Gerbang lulus", "Perbaikan"]) {
+    assert.equal(await page.locator("#content h2", { hasText: t }).count(), 1, "heading " + t);
+    assert.equal(await page.locator(`[data-toc]`, { hasText: t }).first().count(), 1, "daftar isi memuat " + t);
+  }
+  const gerbang = page.locator('.fold[data-fold="gerbang"] details');
+  assert.equal(await gerbang.count(), 1, "gerbang lulus satu lipatan");
+  assert.equal(await gerbang.evaluate((d) => d.open), false, "tertutup bawaan");
+  const n = Number((await gerbang.locator("summary").textContent()).match(/^Periksa (\d+) butir sebelum lanjut$/)[1]);
+  assert.equal(await gerbang.locator("li").count(), n, "jumlah butir di ringkasan sama dengan isinya");
+  await gerbang.locator("summary").click();
+  assert.ok(await gerbang.locator("li").first().isVisible(), "butir tampil setelah dibuka");
+
+  const lipat = page.locator('.fold[data-fold="perbaikan"] details');
+  assert.ok((await lipat.count()) >= 4, "satu lipatan per gejala");
+  assert.deepEqual(await lipat.evaluateAll((ds) => ds.filter((d) => d.open).length), 0, "semua tertutup bawaan");
+  assert.equal(await page.locator("#content > p > strong").filter({ hasText: /^AI menyebut angka/ }).count(), 0, "judul gejala pindah ke ringkasan lipatan");
+
+  const item = lipat.filter({ hasText: "AI menyebut angka tanpa tautan" });
+  assert.equal(await item.locator("mark").isVisible(), false, "isi lipatan tersembunyi sebelum dibuka");
+  await item.locator("summary").click();
+  assert.equal(await item.locator("mark").textContent(), "[sebutkan]");
+  assert.ok(await item.getByText("Ganti dulu bagian yang disorot, lalu salin.").isVisible(), "petunjuk isian");
+  await item.getByRole("button", { name: "Salin" }).click();
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  assert.ok(clip.includes("[sebutkan]"), "penanda tetap ada di salinan");
+  assert.equal(await item.locator("pre").evaluate((el) => el.textContent.replace(/\n$/, "")), clip, "sorotan tidak mengubah teks");
+
+  // Gejala tanpa prompt (paragraf tebal ditambah teks) tetap terlipat dengan isinya.
+  const sesi = lipat.filter({ hasText: "Sesi terputus" });
+  await sesi.locator("summary").click();
+  assert.match(await sesi.locator(".fold-body").textContent(), /^Minta AI membaca ulang/);
   noIssues();
   await context.close();
 });
@@ -367,6 +407,7 @@ test("unduhan muncul di modul pemiliknya dan isinya sama dengan sumber", async (
 test("login, galat, keluar, dan sesi rusak", async () => {
   const { context, page } = await newPage();
   await page.goto(WEB + "/login/");
+  assert.equal(await page.locator("canvas[data-ascii-logo]").count(), 1, "logo ZafranOS animasi tetap di panel samping halaman masuk");
   await page.fill("#email", userA.email);
   await page.fill("#password", "salah-total-123");
   await page.click("#submit");
@@ -1118,6 +1159,11 @@ test("landing dan editor admin: tampilan terang, gelap, dan ponsel tidak melebar
     await page.goto(WEB + "/");
     await page.locator("#skema article").first().waitFor();
     await page.waitForLoadState("networkidle");
+    // Hero memakai pratinjau produk (HTML statis), bukan kanvas animasi; tampil juga di ponsel.
+    const pratinjau = page.locator("figure.hero-preview");
+    assert.ok(await pratinjau.isVisible(), "pratinjau produk tampil di hero (" + label + ")");
+    assert.ok((await pratinjau.locator("mark").count()) >= 3, "pratinjau memperlihatkan isian bertanda stabilo");
+    assert.equal(await page.locator("canvas").count(), 0, "landing tanpa kanvas animasi");
     await shot(page, `31-landing-atas-${label}`);
     for (const id of sections) {
       await page.locator(id).scrollIntoViewIfNeeded();

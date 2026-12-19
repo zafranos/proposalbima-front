@@ -326,25 +326,39 @@ test("semua tautan internal membawa awalan situs dan navigasi tetap di dalamnya"
 
 test("unduhan muncul di modul pemiliknya dan isinya sama dengan sumber", async () => {
   const sha = (b) => createHash("sha256").update(b).digest("hex");
-  const sumber = (rel) => sha(readFileSync(resolve(SRC_MATERI, "01-pustaka-aturan", rel)));
+  const tertanam = (rel) => readFileSync(resolve(SRC_MATERI, rel));
+  const manifest = JSON.parse(readFileSync(resolve(SRC_MATERI, "../manifest.json"), "utf8"));
   const unduh = (page) => page.locator('section[aria-labelledby="unduhan-judul"] button');
   const { context, page } = await authed(userA);
 
+  // Folder aturan: satu ZIP di Modul 0, isinya sama dengan yang dibangun sync-content.
+  await page.goto(WEB + "/modul/?slug=modul-0");
+  const zip = page.getByRole("button", { name: /01-pustaka-aturan\.zip/ });
+  await zip.waitFor();
+  assert.equal(await unduh(page).count(), 1, "Modul 0 hanya menyediakan folder aturan");
+  const [d1] = await Promise.all([page.waitForEvent("download"), zip.click()]);
+  assert.equal(d1.suggestedFilename(), "01-pustaka-aturan.zip");
+  const zipPath = await d1.path();
+  assert.equal(sha(readFileSync(zipPath)), sha(tertanam("unduhan/01-pustaka-aturan.zip")), "isi unduhan harus sama dengan ZIP tertanam");
+  const isi = manifest.berkas.find((x) => x.id === "pustaka-aturan").isi;
+  const entri = execFileSync("unzip", ["-Z1", zipPath], { encoding: "utf8" }).trim().split("\n");
+  assert.deepEqual(entri, isi, "entri ZIP sesuai urutan isi di manifest");
+  for (const nama of ["A-aturan-proposal.md", "B-rubrik-substansi.md", "C-rab-dan-honorarium.md", "D-aturan-terapan.md"]) {
+    const dalamZip = execFileSync("unzip", ["-p", zipPath, "01-pustaka-aturan/" + nama]);
+    assert.equal(sha(dalamZip), sha(tertanam("01-pustaka-aturan/" + nama)), nama + " di ZIP sama dengan halaman rujukan");
+  }
+
   await page.goto(WEB + "/modul/?slug=modul-6");
-  const rab = page.getByRole("button", { name: /template-rab-penelitian\.xlsx/ });
-  await rab.waitFor();
-  assert.equal(await unduh(page).count(), 1, "Modul 6 hanya menyediakan template RAB");
-  const [d1] = await Promise.all([page.waitForEvent("download"), rab.click()]);
-  assert.equal(d1.suggestedFilename(), "template-rab-penelitian.xlsx");
-  assert.equal(sha(readFileSync(await d1.path())), sumber("template-rab-penelitian.xlsx"), "isi unduhan harus sama dengan sumber");
+  await page.locator("#content h1").waitFor();
+  assert.equal(await unduh(page).count(), 0, "Modul 6 tanpa unduhan");
 
   await page.goto(WEB + "/modul/?slug=modul-8");
-  const surat = page.getByRole("button", { name: /template-surat-pernyataan-kesanggupan-dan-pakta-integritas\.docx/ });
-  await surat.waitFor();
-  assert.equal(await unduh(page).count(), 2, "Modul 8 menyediakan isian substansi dan surat pernyataan");
-  const [d2] = await Promise.all([page.waitForEvent("download"), surat.click()]);
-  assert.equal(d2.suggestedFilename(), "template-surat-pernyataan-kesanggupan-dan-pakta-integritas.docx");
-  assert.equal(sha(readFileSync(await d2.path())), sumber("Template Surat Pernyataan Kesanggupan dan Pakta Integritas Penelitian 2026__78636547.docx"));
+  const contoh = page.getByRole("button", { name: /contoh-isian-PF-PKPT\.docx/ });
+  await contoh.waitFor();
+  assert.equal(await unduh(page).count(), 1, "Modul 8 hanya menyediakan contoh isian");
+  const [d2] = await Promise.all([page.waitForEvent("download"), contoh.click()]);
+  assert.equal(d2.suggestedFilename(), "contoh-isian-PF-PKPT.docx");
+  assert.equal(sha(readFileSync(await d2.path())), sha(tertanam("contoh/contoh-isian-PF-PKPT.docx")));
   await shot(page, "05-unduhan");
   noIssues();
   await context.close();

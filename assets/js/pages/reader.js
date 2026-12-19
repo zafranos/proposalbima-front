@@ -160,6 +160,17 @@ async function downloadFile(id, nama) {
 
 function downloadsBlock(modul) {
   if (!modul.unduhan || !modul.unduhan.length) return null;
+  // Akses pratinjau boleh membaca modul, tetapi berkas baru dapat diunduh pada akses penuh
+  // (backend menolak dengan 403). Nama berkas tetap tampil supaya peserta tahu apa yang menanti.
+  if (modul.unduhan_terkunci) {
+    return h("section", { class: "mt-12", "aria-labelledby": "unduhan-judul" },
+      h("h2", { id: "unduhan-judul", class: "font-display text-2xl font-medium tracking-tight", text: "Berkas unduhan" }),
+      h("ul", { class: "mt-4 space-y-2" }, ...modul.unduhan.map((f) =>
+        h("li", { class: "flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-line-3 px-4 py-2.5 text-sm text-muted-foreground-1 sm:inline-flex sm:w-auto sm:min-w-80", "data-unduhan-terkunci": "" },
+          h("span", { class: "inline-flex items-center gap-2" }, icon("lock", "size-4"), h("span", { text: f.nama })),
+          h("span", { class: "text-xs", text: formatBytes(f.ukuran) })))),
+      h("p", { class: "alert alert-info mt-3", text: "Berkas ini dapat diunduh setelah akun Anda disetujui admin." }));
+  }
   return h("section", { class: "mt-12", "aria-labelledby": "unduhan-judul" },
     h("h2", { id: "unduhan-judul", class: "font-display text-2xl font-medium tracking-tight", text: "Berkas unduhan" }),
     h("ul", { class: "mt-4 space-y-2" }, ...modul.unduhan.map((f) =>

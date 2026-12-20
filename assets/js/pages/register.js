@@ -3,6 +3,7 @@ import * as api from "../api.js";
 import * as auth from "../auth.js";
 import { setBusy, showFormError } from "../ui.js";
 import { initAsciiLogo } from "../ascii-logo.js";
+import { livePasswordHint } from "../password-hint.js";
 
 // Dipasang sebelum await tingkat modul apa pun, supaya animasi tidak menunggu jawaban API.
 initAsciiLogo();
@@ -10,6 +11,7 @@ initAsciiLogo();
 const form = document.getElementById("form");
 const errBox = document.getElementById("form-error");
 const btn = document.getElementById("submit");
+livePasswordHint(document.getElementById("password"), document.getElementById("password-hint"));
 
 // Listener dipasang sebelum await apa pun (lihat catatan di login.js).
 form.addEventListener("submit", async (e) => {

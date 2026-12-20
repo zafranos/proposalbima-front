@@ -272,6 +272,22 @@ html.dark { color-scheme: dark; }
   .nav-item[aria-current="page"] .nav-dot { @apply border-primary bg-primary text-primary-foreground; }
   .nav-dot-done { @apply border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300; }
   .nav-item[aria-current="page"] .nav-dot-done { @apply border-emerald-600 bg-emerald-600 text-white; }
+  /* Nomor modul alur di dalam lingkaran status: angka bila belum selesai, centang bila selesai, gembok bila terkunci. */
+  .nav-dot-num { @apply size-6 text-[11px]; }
+  .nav-title { @apply line-clamp-2; }
+
+  /* ── Pembaca: penunjuk posisi, kartu penyelesaian, bilah aksi ponsel, menu akun ── */
+  .read-progress { @apply pointer-events-none fixed inset-x-0 top-14 z-30 h-0.5 origin-left bg-primary lg:start-72; transform: scaleX(0); }
+  .step-track { @apply mt-3 flex gap-1; }
+  .step-track > span { @apply h-1.5 flex-1 rounded-full bg-line-2; }
+  .step-track > .step-done { @apply bg-emerald-500 dark:bg-emerald-400; }
+  .step-track > .step-now { @apply bg-primary; }
+  .article .keluaran { @apply flex flex-wrap items-center gap-2 rounded-xl border border-line-2 bg-layer px-4 py-3 text-[15px] leading-7; }
+  .complete-card { @apply mt-12 rounded-2xl border border-line-2 bg-layer p-5 shadow-soft sm:p-6; }
+  .mobile-bar { @apply fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-navbar-line bg-navbar/90 px-3 pt-2 backdrop-blur-md lg:hidden; padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+  .menu-pop { @apply absolute end-0 top-full z-50 mt-2 w-60 rounded-xl border border-line-2 bg-layer p-1.5 shadow-lift; }
+  .menu-item { @apply flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm text-foreground transition-colors hover:bg-muted-hover focus-visible:bg-muted-hover; }
+  .avatar { @apply grid shrink-0 place-items-center rounded-full bg-primary font-semibold text-primary-foreground; }
 
   /* ── Tab bergaya segmen ── */
   .tab-list { @apply mb-6 inline-flex max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1; }

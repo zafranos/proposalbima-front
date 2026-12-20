@@ -8,6 +8,7 @@ import { setupDrawer } from "../drawer.js";
 import { badge, formatBytes, formatDate, h, icon, mount, toast } from "../ui.js";
 import { enhanceContent } from "../reader/enhance.js";
 import { buildToc } from "../reader/toc.js";
+import { initials, setupMenus } from "../menu.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -19,11 +20,14 @@ const PROSE = "article"; // tipografi isi materi: lihat .article di input.css
 const GRUP_IKON = { beranda: "home", referensi: "book-open", lampiran: "file-text" };
 
 let home = null;
+let readBound = false;
+
+setupMenus();
 
 // Laci daftar modul di layar sempit (di layar lebar sidebar selalu tampil).
 setupDrawer({
   panel: $("sidebar"), toggles: [$("sidebar-toggle")], closers: [$("sidebar-close"), $("sidebar-backdrop")], label: "Daftar modul",
-  inertTargets: () => [$("topbar"), $("page-main"), $("skip-link")],
+  inertTargets: () => [$("topbar"), $("page-main"), $("skip-link"), $("mobile-bar")],
 });
 
 if (auth.requireLogin()) await main();
@@ -69,10 +73,16 @@ function showMessage(title, text, links = []) {
 // ── Bilah atas ──
 function paintUser(user) {
   if (!user) return;
-  const link = $("user-link");
-  link.textContent = user.name || "Profil";
+  $("user-link").textContent = user.name || "Profil";
+  $("avatar").textContent = initials(user.name);
+  $("account-email").textContent = user.email || "";
   $("admin-link").classList.toggle("hidden", user.role !== "admin");
 }
+
+// Modul kelompok alur menurut urutannya; dipakai untuk penunjuk langkah, dasbor, dan peta modul.
+function alurList() { return home.moduls.filter((m) => m.grup === "alur").sort((a, b) => a.urutan - b.urutan); }
+// Modul alur berikutnya untuk dikerjakan: yang pertama belum selesai (bisa terkunci saat pratinjau).
+function nextAlur() { return alurList().find((m) => !m.selesai) || null; }
 
 function paintTopbar() {
   const box = $("akses-badge");
@@ -113,20 +123,25 @@ function splitTitle(judul) {
   return m ? { code: m[1], title: m[2] } : { code: "", title: judul };
 }
 
+// Modul alur: nomornya ada di dalam lingkaran status (angka, centang bila selesai, gembok bila terkunci),
+// dan label "Modul n" tetap terbaca pembaca layar. Kelompok lain memakai ikon jenis dan label kodenya.
 function navItem(m) {
   const { code, title } = splitTitle(m.judul);
+  const alur = m.grup === "alur";
+  const num = alur ? code.replace(/\D+/g, "") : "";
   const text = h("span", { class: "min-w-0" },
-    code ? h("span", { class: "block text-[11px] font-semibold uppercase tracking-wider opacity-70", text: code }) : null,
-    h("span", { class: "block", text: title }));
+    code ? h("span", { class: alur ? "sr-only" : "block text-[11px] font-semibold uppercase tracking-wider opacity-70", text: alur ? code + ": " : code }) : null,
+    h("span", { class: "nav-title", text: title }));
+  const dotCls = `nav-dot${alur ? " nav-dot-num" : ""}`;
   if (m.terkunci) {
     return h("span", { class: "nav-item", "aria-disabled": "true", title: "Terbuka setelah akun disetujui admin" },
-      h("span", { class: "nav-dot" }, icon("lock", "size-3")), text, h("span", { class: "sr-only", text: "(terkunci)" }));
+      h("span", { class: dotCls, "aria-hidden": "true" }, icon("lock", "size-3")), text, h("span", { class: "sr-only", text: "(terkunci)" }));
   }
   const on = m.slug === slug;
   const dot = m.selesai
-    ? h("span", { class: "nav-dot nav-dot-done" }, icon("check", "size-3"))
-    : h("span", { class: "nav-dot" }, GRUP_IKON[m.grup] ? icon(GRUP_IKON[m.grup], "size-3") : null); // alur: cincin kosong = belum selesai
-  return h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(m.slug)), "aria-current": on ? "page" : null, class: "nav-item" },
+    ? h("span", { class: `${dotCls} nav-dot-done`, "aria-hidden": "true" }, icon("check", "size-3"))
+    : h("span", { class: dotCls, "aria-hidden": "true" }, GRUP_IKON[m.grup] ? icon(GRUP_IKON[m.grup], "size-3") : num);
+  return h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(m.slug)), "aria-current": on ? "page" : null, class: "nav-item items-center" },
     dot, text, m.selesai ? h("span", { class: "sr-only", text: "(selesai)" }) : null);
 }
 
@@ -138,16 +153,154 @@ function paintModul(modul) {
   panel.innerHTML = modul.html; // HTML dari backend: dirender goldmark tanpa HTML mentah dan dilint saat sinkron
   enhanceContent(panel, { salinTeks: modul.salin_teks, download: (id, nama) => downloadFile(id, nama) });
 
+  markKeluaran(panel);
+  if (modul.slug === "beranda") petaModul(panel);
+
   mount($("content"),
-    groupLabel ? h("p", { class: "eyebrow mb-3 flex", text: groupLabel }) : null,
+    modul.slug === "beranda" ? dashboardBlock() : stepHeader(modul, groupLabel),
     panel,
     downloadsBlock(modul),
     completeBlock(modul),
     pagerBlock(modul),
     h("p", { class: "mt-12 border-t border-line-2 pt-5 text-xs text-muted-foreground-1", text: `Materi per ${formatDate(modul.content_version.tanggal)}. Sumber aturan: ${modul.content_version.sumber}.` }),
   );
+  $("topbar-title").textContent = splitTitle(modul.judul).code || modul.judul;
   buildToc(panel, $("toc-nav"), $("toc-nav-mobile"));
+  mobileBar(modul);
+  readProgress();
   if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+}
+
+// ── Penunjuk posisi ──
+// Modul alur: "Alur penyusunan · Langkah 3 dari 9" beserta jalur langkah; kelompok lain hanya label kelompok.
+function stepHeader(modul, groupLabel) {
+  if (modul.grup !== "alur") return groupLabel ? h("p", { class: "eyebrow mb-3 flex", text: groupLabel }) : null;
+  const list = alurList();
+  const i = list.findIndex((m) => m.slug === modul.slug);
+  return h("div", { class: "mb-5", "data-langkah": "" },
+    h("p", { class: "eyebrow flex flex-wrap gap-x-2" }, h("span", { text: groupLabel }), h("span", { class: "text-muted-foreground-1", text: `· Langkah ${i + 1} dari ${list.length}` })),
+    h("div", { class: "step-track", "aria-hidden": "true" }, ...list.map((m, j) =>
+      h("span", { class: m.selesai ? "step-done" : j === i ? "step-now" : "", title: m.judul }))));
+}
+
+// Paragraf "Keluaran: ..." di kepala modul ditampilkan sebagai baris berbingkai.
+function markKeluaran(panel) {
+  const p = [...panel.querySelectorAll(":scope > p")].slice(0, 4).find((x) => x.firstElementChild?.tagName === "STRONG" && /^Keluaran/.test(x.firstElementChild.textContent));
+  if (p) p.classList.add("keluaran");
+}
+
+// Bilah tipis di bawah bilah atas yang menunjukkan seberapa jauh halaman sudah dibaca.
+function readProgress() {
+  const bar = $("read-progress");
+  const paint = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
+  };
+  if (!readBound) {
+    let queued = false;
+    addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } }, { passive: true });
+    addEventListener("resize", paint);
+    readBound = true;
+  }
+  paint();
+}
+
+// ── Beranda: dasbor ──
+function dashboardBlock() {
+  const p = home.progres;
+  const user = session.getUser();
+  const next = nextAlur();
+  const preview = home.akses === "preview";
+  let lanjut;
+  if (!next) {
+    lanjut = h("p", { class: "text-[15px] text-muted-foreground-1", text: "Semua modul alur sudah ditandai selesai. Periksa ulang daftar periksa submit di Modul 8 sebelum mengunggah." });
+  } else if (next.terkunci) {
+    lanjut = h("p", { class: "text-[15px] text-muted-foreground-1", text: `Modul berikutnya, ${next.judul}, terbuka setelah akun Anda disetujui admin.` });
+  } else {
+    lanjut = h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(next.slug)), class: "btn btn-primary btn-lg w-full justify-between sm:w-auto", "data-lanjut": "" },
+      h("span", { class: "min-w-0 text-start" }, h("span", { class: "block text-xs font-medium opacity-80", text: p.selesai ? "Lanjutkan" : "Mulai dari" }), h("span", { class: "block truncate", text: next.judul })),
+      icon("arrow-right", "size-5 shrink-0"));
+  }
+  let status = null;
+  if (preview) {
+    status = h("p", { class: "alert alert-info mt-5", text: "Mode pratinjau: Beranda, Modul 0, Modul 1, dan halaman rujukan sudah dapat dibuka. Modul 2 sampai 8 dan unduhan folder aturan terbuka setelah akun Anda disetujui admin." });
+  } else if (home.trial && !home.trial.habis) {
+    status = h("p", { class: "alert alert-info mt-5", text: `Akses trial Anda berlaku ${home.trial.sisa_hari} hari lagi.` });
+  }
+  return h("section", { class: "card mb-10 p-5 sm:p-6", "aria-label": "Ringkasan progres", "data-dasbor": "" },
+    h("div", { class: "flex flex-col gap-5 sm:flex-row sm:items-center" },
+      ring(p.selesai, p.total),
+      h("div", { class: "min-w-0 flex-1" },
+        h("p", { class: "text-sm text-muted-foreground-1", text: user && user.name ? `Halo, ${user.name}` : "Halo" }),
+        h("p", { class: "mt-1 font-display text-2xl font-medium leading-tight tracking-tight", text: `${p.selesai} dari ${p.total} modul selesai` }),
+        h("div", { class: "mt-4" }, lanjut))),
+    status);
+}
+
+// Cincin progres (SVG): busur sebanding dengan modul alur yang selesai.
+function ring(done, total) {
+  const NS = "http://www.w3.org/2000/svg", R = 26, C = 2 * Math.PI * R;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 64 64");
+  svg.setAttribute("class", "size-20 shrink-0 -rotate-90");
+  svg.setAttribute("aria-hidden", "true");
+  const circle = (cls, dash) => {
+    const c = document.createElementNS(NS, "circle");
+    for (const [k, v] of Object.entries({ cx: 32, cy: 32, r: R, fill: "none", "stroke-width": 7, class: cls })) c.setAttribute(k, v);
+    if (dash != null) { c.setAttribute("stroke-dasharray", `${dash} ${C}`); c.setAttribute("stroke-linecap", "round"); }
+    return c;
+  };
+  svg.append(circle("stroke-line-2"));
+  if (done > 0 && total) svg.append(circle("stroke-primary", (C * done) / total));
+  return h("div", { class: "relative grid size-20 shrink-0 place-items-center" }, svg,
+    h("span", { class: "absolute text-sm font-semibold", text: `${done}/${total}` }));
+}
+
+// Tabel "Peta modul" di Beranda diganti kartu yang dapat diklik, lengkap dengan status tiap modul.
+function petaModul(panel) {
+  const h2 = [...panel.querySelectorAll("h2")].find((x) => x.textContent.trim() === "Peta modul");
+  const wrap = h2 && h2.nextElementSibling;
+  const table = wrap && (wrap.tagName === "TABLE" ? wrap : wrap.querySelector("table"));
+  if (!table) return;
+  const bySlug = new Map(alurList().map((m) => [m.slug, m]));
+  const cards = [...table.querySelectorAll("tbody tr")].map((tr) => {
+    const [a, b] = tr.children;
+    const n = (/Modul\s+(\d+)/.exec(a.textContent) || [])[1];
+    const m = n != null ? bySlug.get("modul-" + n) : null;
+    if (!m) return null;
+    const { title } = splitTitle(m.judul);
+    const state = m.terkunci ? "terkunci" : m.selesai ? "selesai" : "";
+    const body = [
+      h("span", { class: "flex items-center gap-2.5" },
+        h("span", { class: `nav-dot nav-dot-num${m.selesai ? " nav-dot-done" : ""}`, "aria-hidden": "true" }, m.terkunci ? icon("lock", "size-3") : m.selesai ? icon("check", "size-3") : n),
+        h("span", { class: "text-xs font-semibold uppercase tracking-wider text-muted-foreground-1", text: `Modul ${n}` }),
+        state ? h("span", { class: "ms-auto text-xs text-muted-foreground-1", text: state === "selesai" ? "Selesai" : "Terkunci" }) : null),
+      h("span", { class: "mt-2 block font-medium leading-snug", text: title }),
+      h("span", { class: "mt-2 block text-sm text-muted-foreground-1" }, "Menghasilkan ", ...[...b.childNodes].map((c) => c.cloneNode(true))),
+    ];
+    return h("li", {}, m.terkunci
+      ? h("span", { class: "card flex h-full flex-col p-4 opacity-75", "aria-disabled": "true" }, ...body)
+      : h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(m.slug)), class: "card flex h-full flex-col p-4 font-normal text-foreground no-underline transition-colors hover:border-primary-300 hover:bg-muted-hover dark:text-foreground" }, ...body));
+  }).filter(Boolean);
+  if (!cards.length) return;
+  wrap.replaceWith(h("ol", { class: "mt-5 grid list-none gap-3 ps-0 sm:grid-cols-2", "data-peta": "" }, ...cards));
+}
+
+// ── Bilah aksi di layar sempit ──
+function mobileBar(modul) {
+  const bar = $("mobile-bar");
+  const step = (m, dir) => {
+    const ico = icon(dir === "prev" ? "chevron-left" : "chevron-right", "size-5");
+    const label = dir === "prev" ? "Modul sebelumnya" : "Modul berikutnya";
+    if (!m || m.terkunci) return h("span", { class: "icon-btn size-11 opacity-40", "aria-hidden": "true" }, ico);
+    return h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(m.slug)), class: "icon-btn size-11", "aria-label": `${label}: ${m.judul}` }, ico);
+  };
+  const card = document.querySelector("[data-card]");
+  const copy = card
+    ? h("button", { type: "button", class: "btn btn-primary h-11 flex-1", on: { click: () => card.querySelector("button")?.click() } }, icon("copy", "size-4"), h("span", { text: "Salin prompt" }))
+    : h("span", { class: "flex-1 truncate text-center text-sm text-muted-foreground-1", text: splitTitle(modul.judul).title });
+  mount(bar, step(modul.prev, "prev"), copy, step(modul.next, "next"));
+  bar.hidden = false;
 }
 
 async function downloadFile(id, nama) {
@@ -188,11 +341,22 @@ function completeBlock(modul) {
   }
   let done = modul.selesai;
   const btn = h("button", { type: "button", class: "btn" });
+  const title = h("h2", { id: "selesai-judul", class: "text-lg font-semibold" });
+  const note = h("p", { class: "mt-1 text-[15px] leading-7 text-muted-foreground-1" });
+  // Setelah selesai, tombol utama berpindah ke modul berikutnya (bila terbuka).
+  const next = modul.next && !modul.next.terkunci
+    ? h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(modul.next.slug)), class: "btn btn-primary btn-lg" },
+      h("span", { text: `Lanjut ke ${splitTitle(modul.next.judul).code || modul.next.judul}` }), icon("arrow-right", "size-5"))
+    : null;
   const paint = () => {
     // Keadaan ada di teks tombol; aria-pressed bersama teks yang berubah akan terbaca ganda.
-    btn.dataset.label = "";
     btn.replaceChildren(icon(done ? "check-circle" : "check", "size-4"), h("span", { text: done ? "Selesai (klik untuk membatalkan)" : "Tandai selesai" }));
     btn.className = `btn btn-lg ${done ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100" : "btn-primary"}`;
+    title.textContent = done ? "Modul ini sudah selesai" : "Sudah lolos gerbang?";
+    note.textContent = done
+      ? "Progres Anda tersimpan. Bila nanti ada yang berubah di modul ini, tanda selesai dapat dibatalkan."
+      : "Tandai selesai setelah semua butir Gerbang lulus terpenuhi. Progres Anda tersimpan dan dapat dilanjutkan kapan saja.";
+    if (next) next.hidden = !done;
   };
   btn.addEventListener("click", async () => {
     btn.disabled = true;
@@ -204,6 +368,8 @@ function completeBlock(modul) {
       if (item) item.selesai = done;
       paint();
       paintSidebar();
+      const track = document.querySelector("[data-langkah]");
+      if (track) track.replaceWith(stepHeader(modul, "Alur penyusunan"));
       toast(done ? "Modul ditandai selesai." : "Tanda selesai dibatalkan.");
     } catch (err) {
       toast(err.message, "error");
@@ -211,7 +377,11 @@ function completeBlock(modul) {
     btn.disabled = false;
   });
   paint();
-  return h("div", { class: "mt-12" }, btn);
+  return h("section", { class: "complete-card", "aria-labelledby": "selesai-judul", "data-selesai": "" },
+    h("div", { class: "flex items-start gap-4" },
+      h("span", { class: "grid size-11 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-300", "aria-hidden": "true" }, icon("list-checks", "size-5")),
+      h("div", { class: "min-w-0" }, title, note)),
+    h("div", { class: "mt-5 flex flex-wrap gap-3" }, btn, next));
 }
 
 function pagerBlock(modul) {

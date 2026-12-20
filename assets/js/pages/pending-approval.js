@@ -23,6 +23,7 @@ if (auth.requireLogin()) {
       actions.replaceChildren(
         h("a", { href: api.withBase("/modul/?slug=beranda"), class: "btn btn-primary", text: "Buka materi pratinjau" }),
       );
+      document.getElementById("sambil").hidden = false;
     }
   } catch (err) {
     message.textContent = err.message;

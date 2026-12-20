@@ -121,6 +121,11 @@ function mongoEval(js) {
 }
 
 const progressText = (page) => page.locator("#progress-text").textContent();
+// Keluar di halaman materi ada di menu akun pada bilah atas.
+async function keluar(page) {
+  await page.getByRole("button", { name: "Menu akun" }).click();
+  await page.getByRole("menuitem", { name: "Keluar" }).click();
+}
 
 // Teks bocor dari bug JS ("null", "undefined", "[object ...]") tidak boleh tampil di halaman.
 async function noLeakyText(page, label) {
@@ -292,6 +297,49 @@ test("gerbang lulus, perbaikan, dan catatan skema masing-masing satu lipatan; is
   await context.close();
 });
 
+test("dasbor beranda, penunjuk langkah, kartu penyelesaian, menu akun, dan bilah aksi ponsel", async () => {
+  const { context, page } = await authed(userA);
+  await page.goto(WEB + "/modul/?slug=beranda");
+  const dasbor = page.locator("[data-dasbor]");
+  await dasbor.waitFor();
+  assert.match(await dasbor.textContent(), /\d+ dari 9 modul selesai/);
+  const lanjut = dasbor.locator("[data-lanjut]");
+  assert.match(await lanjut.getAttribute("href"), /slug=modul-\d/, "tombol lanjut menuju modul alur berikutnya");
+  assert.equal(await page.locator("[data-peta] li").count(), 9, "peta modul berupa sembilan kartu");
+  assert.equal(await page.locator("#content table").filter({ hasText: "Yang dihasilkan" }).count(), 0, "tabel peta modul sudah diganti kartu");
+
+  await page.goto(WEB + "/modul/?slug=modul-2");
+  await page.locator("[data-card]").first().waitFor();
+  assert.match(await page.locator("[data-langkah]").textContent(), /Langkah 3 dari 9/);
+  assert.equal(await page.locator("#content .keluaran").count(), 1, "baris keluaran berbingkai");
+  const selesai = page.locator("[data-selesai]");
+  assert.ok(await selesai.getByRole("button", { name: /Tandai selesai|Selesai \(klik/ }).isVisible(), "kartu penyelesaian memuat tombol tandai");
+
+  // Menu akun: dibuka dengan klik, ditutup dengan Esc, fokus kembali ke tombolnya.
+  const tombol = page.getByRole("button", { name: "Menu akun" });
+  await tombol.click();
+  assert.equal(await tombol.getAttribute("aria-expanded"), "true");
+  assert.ok(await page.getByRole("menuitem", { name: "Profil" }).isVisible());
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#account-menu").isHidden(), true, "Esc menutup menu");
+  noIssues();
+  await context.close();
+
+  // Ponsel: judul ringkas di bilah atas dan bilah aksi bawah dengan tombol salin prompt.
+  const hp = await authed(userA, { viewport: { width: 390, height: 800 } });
+  await hp.page.goto(WEB + "/modul/?slug=modul-2");
+  await hp.page.locator("[data-card]").first().waitFor();
+  assert.equal(await hp.page.locator("#topbar-title").textContent(), "Modul 2");
+  const bar = hp.page.locator("#mobile-bar");
+  assert.ok(await bar.isVisible(), "bilah aksi tampil di ponsel");
+  await bar.getByRole("button", { name: "Salin prompt" }).click();
+  const clip = await hp.page.evaluate(() => navigator.clipboard.readText());
+  assert.ok(clip.includes("Lanjutkan penyusunan proposal saya"), "tombol bilah menyalin prompt modul");
+  await shot(hp.page, "04b-ponsel-bilah-aksi");
+  noIssues();
+  await hp.context.close();
+});
+
 test("ponsel: sidebar menjadi laci yang bisa dibuka dan ditutup", async () => {
   const { context, page } = await authed(userA, { viewport: { width: 375, height: 800 } });
   await page.goto(WEB + "/modul/?slug=modul-2");
@@ -445,7 +493,7 @@ test("login, galat, keluar, dan sesi rusak", async () => {
   await page.waitForURL("**/modul/?slug=beranda");
   assert.ok(await page.evaluate(() => !!localStorage.getItem("pdk_token")));
 
-  await page.getByRole("button", { name: "Keluar" }).click();
+  await keluar(page);
   await page.waitForURL("**/login/");
   assert.equal(await page.evaluate(() => localStorage.getItem("pdk_token")), null);
   await page.goto(WEB + "/modul/?slug=beranda");
@@ -860,7 +908,7 @@ test("sesi: perangkat ketiga mengeluarkan yang terlama; admin melihat perangkat 
   await p1.page.goto(WEB + "/login/");
   await p1.page.evaluate((t) => localStorage.setItem("pdk_token", t), d.token);
   await p1.page.goto(WEB + "/modul/?slug=beranda");
-  await p1.page.getByRole("button", { name: "Keluar" }).waitFor();
+  await p1.page.getByRole("button", { name: "Menu akun" }).waitFor();
   const ketiga = await loginBaru(d.email, PASSWORD);
   await p1.page.goto(WEB + "/modul/?slug=beranda");
   await p1.page.waitForURL("**/login/?sesi=berakhir");
@@ -908,7 +956,7 @@ test("sesi: perangkat ketiga mengeluarkan yang terlama; admin melihat perangkat 
   const p2 = await authed({ email: d.email, password: PASSWORD });
   const token = (await login(d.email, PASSWORD)).token;
   await p2.page.goto(WEB + "/modul/?slug=beranda");
-  await p2.page.getByRole("button", { name: "Keluar" }).click();
+  await keluar(p2.page);
   await p2.page.waitForURL("**/login/");
   assert.equal((await api("/me", { token })).status, 401, "token tidak berlaku lagi setelah keluar");
   await p2.context.close();

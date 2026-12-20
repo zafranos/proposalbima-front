@@ -2,6 +2,7 @@ import "../common.js";
 import * as api from "../api.js";
 import { setBusy, showFormError } from "../ui.js";
 import { initAsciiLogo } from "../ascii-logo.js";
+import { livePasswordHint } from "../password-hint.js";
 
 // Dipasang sebelum await tingkat modul apa pun, supaya animasi tidak menunggu jawaban API.
 initAsciiLogo();
@@ -10,6 +11,7 @@ const form = document.getElementById("form");
 const errBox = document.getElementById("form-error");
 const result = document.getElementById("result");
 const btn = document.getElementById("submit");
+livePasswordHint(document.getElementById("password"), document.getElementById("password-hint"));
 const token = new URLSearchParams(location.search).get("token") || "";
 
 if (!token) {

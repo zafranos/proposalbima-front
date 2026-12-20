@@ -11,14 +11,26 @@
   <header id="topbar" class="sticky top-0 z-40 border-b border-navbar-line bg-navbar/85 backdrop-blur-md lg:ps-72">
     <div class="flex h-14 items-center gap-2 px-4">
       <button type="button" id="sidebar-toggle" class="icon-btn lg:hidden" aria-expanded="false" aria-controls="sidebar" aria-label="Daftar modul"><!--@icon menu | size-4--></button>
-      <div class="min-w-0 sm:flex-1">
+      <div class="min-w-0 flex-1">
         <p id="materi-name" class="hidden truncate text-sm font-semibold sm:block">Penyusunan proposal DPPM</p>
+        <p id="topbar-title" class="truncate text-sm font-semibold sm:hidden"></p>
       </div>
       <div id="akses-badge" class="ms-auto whitespace-nowrap [&>span]:whitespace-nowrap sm:ms-0"></div>
       <a id="admin-link" href="/admin/dashboard/" class="btn btn-ghost btn-sm hidden">Admin</a>
-      <a id="user-link" href="/profile/" class="hidden max-w-40 truncate rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-muted-hover sm:inline-block"></a>
       <!--@include theme-toggle-->
-      <button type="button" data-logout class="btn btn-ghost btn-sm">Keluar</button>
+      <div class="relative" data-menu>
+        <button type="button" id="account-btn" class="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-muted-hover sm:pe-2.5" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu">
+          <span id="avatar" class="avatar size-8 text-xs" aria-hidden="true"></span>
+          <span id="user-link" class="hidden max-w-40 truncate text-sm font-medium sm:block"></span>
+          <!--@icon chevron-down | hidden size-4 text-muted-foreground-1 sm:block-->
+          <span class="sr-only">Menu akun</span>
+        </button>
+        <div id="account-menu" role="menu" aria-labelledby="account-btn" class="menu-pop" hidden>
+          <p id="account-email" class="truncate px-3 pb-2 pt-1.5 text-xs text-muted-foreground-1"></p>
+          <a role="menuitem" href="/profile/" class="menu-item"><!--@icon user | size-4 text-muted-foreground-1-->Profil</a>
+          <button role="menuitem" type="button" data-logout class="menu-item"><!--@icon log-out | size-4 text-muted-foreground-1-->Keluar</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -43,19 +55,22 @@
       </div>
       <nav id="nav" aria-label="Modul" class="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4"></nav>
       <div class="border-t border-sidebar-line p-3 sm:hidden">
-        <a href="/profile/" class="nav-item"><!--@icon user | mt-0.5 size-4--><span>Profil dan skema</span></a>
+        <a href="/profile/" class="nav-item"><!--@icon user | mt-0.5 size-4--><span>Profil</span></a>
       </div>
     </div>
   </div>
 
   <!-- Isi -->
-  <main id="page-main" class="lg:ps-72">
+  <div id="read-progress" class="read-progress" aria-hidden="true"></div>
+  <main id="page-main" class="pb-20 lg:pb-0 lg:ps-72">
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12">
       <div class="min-w-0">
-        <details class="mb-6 rounded-xl border border-line-2 bg-layer px-4 py-2.5 text-sm xl:hidden">
-          <summary class="cursor-pointer font-medium">Daftar isi halaman</summary>
-          <nav id="toc-nav-mobile" aria-label="Daftar isi halaman" class="mt-2 space-y-0.5"></nav>
-        </details>
+        <div class="fold mb-6 mt-0 xl:hidden">
+          <details>
+            <summary class="!py-3 text-sm"><!--@icon list-checks | mt-0.5 size-4 shrink-0 text-primary-700 dark:text-primary-300--><span>Daftar isi halaman</span><!--@icon chevron-down | fold-chevron--></summary>
+            <nav id="toc-nav-mobile" aria-label="Daftar isi halaman" class="fold-body space-y-0.5 text-sm"></nav>
+          </details>
+        </div>
         <article id="content" tabindex="-1" class="mx-auto max-w-[46rem] focus:outline-none xl:mx-0">
           <p class="text-sm text-muted-foreground-1">Memuat materi...</p>
         </article>
@@ -68,6 +83,9 @@
       </aside>
     </div>
   </main>
+
+  <!-- Bilah aksi di layar sempit: sebelumnya, salin prompt, berikutnya (diisi reader.js). -->
+  <nav id="mobile-bar" class="mobile-bar" aria-label="Aksi modul" hidden></nav>
 
   <script type="module" src="/assets/js/pages/reader.js"></script>
 </body>

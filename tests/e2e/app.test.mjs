@@ -1000,9 +1000,13 @@ test("landing boleh diindeks dan halaman lain tidak; footer lengkap dengan kredi
   assert.equal(await page.locator('link[rel="canonical"]').count(), 0, "tanpa PDK_SITE_URL canonical tidak dibuat (alamat relatif tidak sah)");
 
   const footer = page.getByRole("contentinfo");
-  assert.equal(await footer.getByRole("link", { name: "mubaroqadb", exact: true }).getAttribute("href"), "https://github.com/mubaroqadb");
-  assert.equal(await footer.getByRole("link", { name: "Akademi Digital Bandung", exact: true }).getAttribute("href"), "https://digitalbdg.ac.id");
-  assert.match((await footer.textContent()).replace(/\s+/g, " "), /Dikembangkan oleh mubaroqadb, Akademi Digital Bandung/);
+  assert.equal(await footer.getByRole("link", { name: "mubaroqadb", exact: true }).getAttribute("href"), "https://orcid.org/0000-0001-8933-5867");
+  assert.equal(await footer.getByRole("link", { name: "ADB", exact: true }).getAttribute("href"), "https://digitalbdg.ac.id");
+  assert.match((await footer.textContent()).replace(/\s+/g, " "), /Developer: mubaroqadb Powered by: ADB & RPI Institute/);
+  for (const src of ["logo-adb.png", "logo-rpi.png"]) {
+    const img = footer.locator(`img[src$="${src}"]`);
+    assert.ok(await img.evaluate((e) => e.complete && e.naturalWidth > 0), `logo ${src} termuat`);
+  }
   for (const [name, href] of [["Cara kerja", "#cara"], ["Alur penyusunan", "#alur"], ["Cakupan", "#skema"], ["Tanya jawab", "#faq"], ["Masuk", BASE + "/login/"], ["Daftar", BASE + "/register/"]]) {
     assert.equal(await footer.getByRole("link", { name, exact: true }).getAttribute("href"), href, `tautan footer ${name}`);
   }

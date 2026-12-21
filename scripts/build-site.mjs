@@ -64,7 +64,6 @@ if (site && base && !/\.github\.io$/i.test(new URL(site).hostname)) {
   process.exit(1);
 }
 const siteRoot = site ? site + base : ""; // alamat akar aplikasi (situs proyek memuat base path)
-const year = String(new Date().getFullYear());
 
 // Bagian <head> bersama (CSP, tema, CSS) disisipkan pada penanda di tiap halaman,
 // supaya CSP hanya ditulis di satu tempat. Satu-satunya perbedaan antarvarian adalah meta robots.
@@ -114,7 +113,7 @@ function walk(dir, rel = "") {
           for (const [marker, head] of Object.entries(HEADS)) text = text.replaceAll(marker, head);
           text = expandIncludes(text);
           if (base) text = text.replace(/(\s(?:href|src))="\/(?!\/)/g, `$1="${base}/`);
-          text = (siteRoot ? text.replaceAll("__SITE_URL__", siteRoot) : text.replace(NEEDS_SITE, "")).replaceAll("__YEAR__", year);
+          text = (siteRoot ? text.replaceAll("__SITE_URL__", siteRoot) : text.replace(NEEDS_SITE, ""));
         }
         writeFileSync(dest, text.replaceAll("__API_ORIGIN__", origin).replaceAll("__BASE_PATH__", base));
       } else {

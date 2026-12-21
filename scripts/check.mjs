@@ -3,7 +3,7 @@
 //    (CSP script-src 'self' / style-src 'self' memblokirnya)
 //  - tanpa rujukan CDN atau font pihak ketiga
 //  - setiap halaman punya meta CSP tanpa 'unsafe-inline' dan tanpa 'unsafe-eval'
-//  - semua penanda build (@head, @include, @icon, __API_ORIGIN__, __SITE_URL__, __YEAR__) sudah terganti
+//  - semua penanda build (@head, @include, @icon, __API_ORIGIN__, __SITE_URL__) sudah terganti
 //  - bila PDK_BASE_PATH diisi, setiap href/src berawalan "/" memuat awalan situs itu
 //  - hanya landing yang boleh diindeks mesin pencari; halaman lain wajib noindex
 //  - teks publik tidak memuat kata "gratis" (merusak kepercayaan)

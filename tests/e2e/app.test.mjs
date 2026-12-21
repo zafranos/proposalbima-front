@@ -1002,7 +1002,9 @@ test("landing boleh diindeks dan halaman lain tidak; footer lengkap dengan kredi
   const footer = page.getByRole("contentinfo");
   assert.equal(await footer.getByRole("link", { name: "mubaroqadb", exact: true }).getAttribute("href"), "https://orcid.org/0000-0001-8933-5867");
   assert.equal(await footer.getByRole("link", { name: "ADB", exact: true }).getAttribute("href"), "https://digitalbdg.ac.id");
+  assert.equal(await footer.getByRole("link", { name: "RPI Institute", exact: true }).getAttribute("href"), "https://www.instagram.com/rpiinstitute/");
   assert.match((await footer.textContent()).replace(/\s+/g, " "), /Developer: mubaroqadb Powered by: ADB & RPI Institute/);
+  assert.match((await footer.textContent()).replace(/\s+/g, " "), /Proposal DIKTI · TA 2027/, "footer menyebut tahun anggaran yang dilayani, bukan tahun build");
   for (const src of ["logo-adb.png", "logo-rpi.png"]) {
     const img = footer.locator(`img[src$="${src}"]`);
     assert.ok(await img.evaluate((e) => e.complete && e.naturalWidth > 0), `logo ${src} termuat`);

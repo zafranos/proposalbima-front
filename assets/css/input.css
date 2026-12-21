@@ -136,7 +136,7 @@ html.dark { color-scheme: dark; }
 
   /* ── Tautan ── */
   /* Bergaris bawah bawaan: tautan tidak boleh hanya dibedakan lewat warna (WCAG 1.4.1). */
-  .link { @apply font-medium text-primary-700 underline decoration-primary-300/70 underline-offset-4 transition-colors hover:decoration-primary-700 dark:text-primary-300 dark:decoration-primary-700 dark:hover:decoration-primary-300; }
+  .link { @apply font-medium text-primary-700 transition-colors hover:text-primary-900 dark:text-primary-300 dark:hover:text-primary-100; }
 
   /* ── Permukaan ── */
   .card { @apply rounded-2xl border border-layer-line bg-layer text-layer-foreground shadow-soft; }
@@ -227,7 +227,7 @@ html.dark { color-scheme: dark; }
   .article :where(h3) { @apply font-display text-2xl font-medium leading-snug tracking-tight; margin-top: 1.4em; }
   .article :where(h4) { @apply text-base font-semibold; margin-top: 1.7em; }
   .article :where(h2, h3, h4) + :where(*) { margin-top: 0.7em; }
-  .article :where(a) { @apply font-medium text-primary-700 underline decoration-primary-300 underline-offset-4 transition-colors hover:decoration-primary-700 dark:text-primary-300 dark:decoration-primary-700 dark:hover:decoration-primary-300; }
+  .article :where(a) { @apply font-medium text-primary-700 transition-colors hover:text-primary-900 dark:text-primary-300 dark:hover:text-primary-100; }
   .article :where(strong) { @apply font-semibold text-foreground; }
   .article :where(ul) { @apply list-disc ps-6 marker:text-primary-400; }
   .article :where(ol) { @apply list-decimal ps-6 marker:font-semibold marker:text-primary-600 dark:marker:text-primary-300; }

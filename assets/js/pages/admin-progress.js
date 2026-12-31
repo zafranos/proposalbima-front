@@ -2,11 +2,11 @@ import "../common.js";
 import * as api from "../api.js";
 import { badge, formatDateTime, h, mount } from "../ui.js";
 import { disposeChart, makeChart } from "../admin/charts.js";
-import { CARD, INPUT, avatar, debounce, emptyState, errorState, field, link, loadingState, orDash, readQuery, startAdmin, table, writeQuery } from "../admin/kit.js";
+import { CARD, INPUT, avatar, debounce, emptyState, errorState, field, link, loadingState, orDash, readQuery, startAdmin, table, trackSelect, writeQuery } from "../admin/kit.js";
 import { renderPager } from "../admin/pager.js";
 
 // Semua const yang dipakai fungsi di bawah dideklarasikan SEBELUM `await` tingkat modul.
-const DEFAULTS = { q: "", page: "1" };
+const DEFAULTS = { track: "", q: "", page: "1" };
 const STATUS = { pending: ["Menunggu", "pending"], trial: ["Trial", "trial"], approved: ["Disetujui", "ok"] };
 const trunc = (s, n = 34) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 const query = readQuery(DEFAULTS);
@@ -20,10 +20,14 @@ let funnelChart = null;
 
 if (await startAdmin("progres")) {
   const qInput = h("input", { type: "search", class: INPUT, value: query.q, autocomplete: "off", placeholder: "Nama atau email" });
+  // Corong dan progres selalu untuk satu track: modulnya berbeda di tiap track.
+  const trackSel = await trackSelect(query.track);
+  query.track = trackSel.value;
   mount(document.getElementById("filters"),
     h("form", { role: "search", class: "grid gap-3 sm:grid-cols-2 lg:max-w-xl", on: { submit: (e) => e.preventDefault() } },
-      field("f-q", "Cari peserta", qInput)));
+      field("f-track", "Track", trackSel), field("f-q", "Cari peserta", qInput)));
   const reload = () => { query.page = "1"; load(); };
+  trackSel.addEventListener("change", () => { query.track = trackSel.value; reload(); });
   qInput.addEventListener("input", debounce(() => { query.q = qInput.value.trim(); reload(); }));
   await load();
 }
@@ -32,7 +36,7 @@ async function load() {
   const mine = ++seq;
   writeQuery(query, DEFAULTS);
   mount(state, loadingState());
-  const p = new URLSearchParams({ limit: "20", page: query.page });
+  const p = new URLSearchParams({ limit: "20", page: query.page, track: query.track });
   if (query.q) p.set("q", query.q);
   try {
     const res = await api.get("/admin/progress?" + p);

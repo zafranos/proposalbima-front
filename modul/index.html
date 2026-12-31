@@ -12,7 +12,7 @@
     <div class="flex h-14 items-center gap-2 px-4">
       <button type="button" id="sidebar-toggle" class="icon-btn lg:hidden" aria-expanded="false" aria-controls="sidebar" aria-label="Daftar modul"><!--@icon menu | size-4--></button>
       <div class="min-w-0 flex-1">
-        <p id="materi-name" class="hidden truncate text-sm font-semibold sm:block">Penyusunan proposal DPPM</p>
+        <p id="materi-name" class="hidden truncate text-sm font-semibold sm:block"></p>
         <p id="topbar-title" class="truncate text-sm font-semibold sm:hidden"></p>
       </div>
       <div id="akses-badge" class="ms-auto whitespace-nowrap [&>span]:whitespace-nowrap sm:ms-0"></div>
@@ -43,7 +43,8 @@
         <!--@include logo-->
         <button type="button" id="sidebar-close" class="icon-btn size-8 rounded-full lg:hidden" aria-label="Tutup daftar modul"><!--@icon x | size-4--></button>
       </div>
-      <p class="px-4 pb-2 text-sm font-medium text-muted-foreground-1 lg:hidden">Penyusunan proposal DPPM</p>
+      <!-- Track peserta: yang sedang dibuka, track lain miliknya, dan jalan untuk mendaftar track lain (diisi reader.js). -->
+      <nav id="track-nav" aria-label="Track" class="px-3 pb-4 pt-2" hidden></nav>
       <div class="px-4 pb-4">
         <div class="rounded-xl bg-primary-50 p-3.5 dark:bg-primary-950/60">
           <div class="flex items-baseline justify-between text-xs">

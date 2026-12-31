@@ -91,10 +91,10 @@ function render({ user: u, progres, ringkasan_progres: ringkasan, sessions, max_
   }).then((ok) => ok && change());
 
   const enrollmentCard = (e) => {
-    const p = ringkasan || { selesai: 0, total: 0 };
+    const p = (ringkasan || {})[e.track] || { selesai: 0, total: 0 };
     return h("li", { class: `${CARD} p-4` },
       h("div", { class: "flex flex-wrap items-center justify-between gap-2" },
-        h("h3", { class: "font-display text-xl font-medium", text: "Pelatihan penyusunan proposal" }), enrollmentBadge(e)),
+        h("h3", { class: "font-display text-xl font-medium", text: e.track_nama }), enrollmentBadge(e)),
       h("p", { class: "mt-1 text-sm text-muted-foreground-1", text: `Akses ${e.akses === "penuh" ? "penuh" : "pratinjau"}; mendaftar ${formatDate(e.enrolled_at)}${e.used_invite_code ? `; kode ${e.used_invite_code}` : ""}.` }),
       e.status === "trial" && e.trial_ends_at ? h("p", { class: "text-sm text-muted-foreground-1", text: `Trial sampai ${formatDate(e.trial_ends_at)}.` }) : null,
       e.status === "approved" && e.approved_at ? h("p", { class: "text-sm text-muted-foreground-1", text: `Disetujui ${formatDate(e.approved_at)}.` }) : null,
@@ -107,6 +107,7 @@ function render({ user: u, progres, ringkasan_progres: ringkasan, sessions, max_
   };
 
   const aktivitas = (progres || []).slice(0, 10);
+  const namaTrack = Object.fromEntries(u.enrollments.map((e) => [e.track, e.track_nama]));
   mount(content,
     h("section", { "aria-labelledby": "h-profil", class: `${CARD} p-5` },
       h("div", { class: "flex flex-wrap items-center justify-between gap-3" },
@@ -136,14 +137,14 @@ function render({ user: u, progres, ringkasan_progres: ringkasan, sessions, max_
           sesi.map((s) => [h("span", { title: s.user_agent || "", text: perangkat(s.user_agent) }), orDash(s.ip), formatDateTime(s.created_at), formatDateTime(s.last_seen_at)]))
         : h("p", { class: "text-sm text-muted-foreground-1", text: "Tidak sedang masuk di perangkat mana pun." })),
     h("section", { "aria-labelledby": "h-enroll" },
-      h("h2", { id: "h-enroll", class: "mb-3 font-display text-2xl font-medium tracking-tight", text: "Pendaftaran" }),
+      h("h2", { id: "h-enroll", class: "mb-3 font-display text-2xl font-medium tracking-tight", text: "Track dan akses" }),
       u.enrollments.length
         ? h("ul", { class: "grid gap-3 md:grid-cols-2" }, u.enrollments.map(enrollmentCard))
         : h("p", { class: "text-sm text-muted-foreground-1", text: "Belum terdaftar." })),
     h("section", { "aria-labelledby": "h-aktivitas" },
       h("h2", { id: "h-aktivitas", class: "mb-3 font-display text-2xl font-medium tracking-tight", text: "Aktivitas modul terakhir" }),
       aktivitas.length
-        ? table("Aktivitas modul terakhir", ["Modul", "Status", "Terakhir dibuka"],
-          aktivitas.map((a) => [a.module_slug, a.completed ? badge("Selesai", "ok") : badge("Dibuka"), formatDateTime(a.last_visited_at)]))
+        ? table("Aktivitas modul terakhir", ["Modul", "Track", "Status", "Terakhir dibuka"],
+          aktivitas.map((a) => [a.module_slug, namaTrack[a.track] || a.track, a.completed ? badge("Selesai", "ok") : badge("Dibuka"), formatDateTime(a.last_visited_at)]))
         : h("p", { class: "text-sm text-muted-foreground-1", text: "Belum membuka modul." })));
 }

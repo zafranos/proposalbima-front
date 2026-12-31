@@ -3,6 +3,7 @@ import * as api from "../api.js";
 import * as session from "../session.js";
 import { applyContent, prepare, readCache, writeCache } from "../landing/hydrate.js";
 import { formatDate, h, icon, mount } from "../ui.js";
+import { loadTracks } from "../tracks.js";
 
 // Teks landing dapat disunting admin. HTML sudah memuat teks bawaan (itu yang dibaca mesin pencari); di sini
 // isi terakhir yang dikenal dari peramban langsung diterapkan, lalu disegarkan dari server. Tanpa API,
@@ -24,16 +25,16 @@ if (session.isLoggedIn()) {
   mount(document.getElementById("cta-bottom"), lanjut("btn btn-lg bg-white text-primary-900 hover:bg-primary-50"));
 }
 
-// Acuan aturan diambil dari API publik supaya selalu sama dengan materi yang sebenarnya disajikan.
-// Teks statis di HTML tetap menjadi cadangan bila API tak terjangkau.
+// Acuan aturan tiap track diambil dari API publik supaya selalu sama dengan materi yang sebenarnya
+// disajikan. Teks statis di HTML tetap menjadi cadangan bila API tak terjangkau.
 async function loadInfoMateri() {
   try {
-    const res = await api.get("/api/materi", { noFollow: true });
-    const sumber = res.content_version && res.content_version.sumber;
-    if (sumber) {
-      const tgl = formatDate(res.content_version.tanggal);
-      document.querySelectorAll("[data-sumber]").forEach((el) => { el.textContent = tgl ? `${sumber} (materi diperbarui ${tgl})` : sumber; });
-    }
+    const tracks = await loadTracks();
+    const teks = tracks.map((t) => {
+      const tgl = formatDate(t.content_version.tanggal);
+      return `${t.nama}: ${t.content_version.sumber}${tgl ? ` (materi diperbarui ${tgl})` : ""}`;
+    }).join(". ");
+    if (teks) document.querySelectorAll("[data-sumber]").forEach((el) => { el.textContent = teks; });
   } catch { /* tanpa API: isi statis tetap tampil */ }
 }
 

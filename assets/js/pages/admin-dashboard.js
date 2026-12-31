@@ -68,6 +68,8 @@ function render(d, terbaru) {
         stat("Trial berakhir", e.trial_habis, { href: "/admin/enrollments/?status=trial", ico: "alert-triangle", tone: "neutral" }),
         stat("Trial aktif", e.trial_aktif, { href: "/admin/enrollments/?status=trial", ico: "clock", tone: "primary" }),
         stat("Disetujui", e.disetujui, { href: "/admin/enrollments/?status=approved", ico: "check-circle", tone: "success" }))),
+    section("Per track",
+      h("div", { class: "grid gap-4 md:grid-cols-2" }, d.per_track.map(trackCard))),
     section("Pengguna",
       h("div", { class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-5" },
         stat("Total", u.total, { href: "/admin/users/", ico: "users", tone: "primary" }),
@@ -103,6 +105,20 @@ function render(d, terbaru) {
     data: { labels: ["Aktif", "Nonaktif"], datasets: [{ data: [u.aktif, u.nonaktif], backgroundColor: [t.c.active, t.c.danger], borderWidth: 0 }] },
     options: { cutout: "68%" },
   }));
+}
+
+// Kartu satu track: jumlah pendaftaran menurut status, masing-masing menuju daftar yang sudah disaring.
+function trackCard(t) {
+  const e = t.enrollments;
+  const baris = (label, n, status) => h("li", {},
+    h("a", { href: api.withBase(`/admin/enrollments/?status=${status}&track=${encodeURIComponent(t.slug)}`), class: "flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-muted-hover" },
+      h("span", { class: "text-muted-foreground-1", text: label }), h("span", { class: "font-semibold", text: String(n) })));
+  return h("div", { class: `${CARD} p-5`, "data-track": t.slug },
+    h("h3", { class: "font-display text-xl font-medium", text: t.nama }),
+    h("ul", { class: "mt-3 -mx-2 space-y-0.5" },
+      baris("Menunggu persetujuan", e.pending, "pending"),
+      baris("Trial (aktif dan berakhir)", e.trial_aktif + e.trial_habis, "trial"),
+      baris("Disetujui", e.disetujui, "approved")));
 }
 
 // Kartu kode undangan: angka dan batang pemakaian (donut satu warna tidak memberi informasi apa pun).

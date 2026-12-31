@@ -265,6 +265,13 @@ html.dark { color-scheme: dark; }
   .fold-body > :last-child { @apply mb-0; }
 
   /* ── Navigasi modul (sidebar pembaca) ── */
+  /* Kartu pilihan (radio) untuk track pelatihan. */
+  .choice { @apply relative flex cursor-pointer items-start gap-3 rounded-xl border border-line-3 bg-layer px-4 py-3.5 text-[15px] transition-colors hover:bg-muted-hover; }
+  .choice:has(:checked) { @apply border-primary bg-primary-50 dark:border-primary-400 dark:bg-primary-950; }
+  .choice:has(:focus-visible) { @apply outline-2 outline-offset-2 outline-primary; }
+  .choice-input { @apply absolute inset-0 size-full cursor-pointer opacity-0; }
+  .choice-dot { @apply mt-1 size-4 shrink-0 rounded-full border-2 border-line-4; }
+  .choice:has(:checked) .choice-dot { @apply border-[5px] border-primary dark:border-primary-400; }
   .nav-item { @apply flex items-start gap-3 rounded-xl px-3 py-2 text-sm leading-snug text-sidebar-nav-foreground transition-colors hover:bg-sidebar-nav-hover; }
   .nav-item[aria-current="page"] { @apply bg-primary-50 text-primary-900 dark:bg-primary-950 dark:text-primary-50; }
   .nav-item[aria-disabled="true"] { @apply cursor-not-allowed text-muted-foreground-1 hover:bg-transparent; }

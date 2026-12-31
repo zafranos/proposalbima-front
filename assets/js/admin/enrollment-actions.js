@@ -10,11 +10,11 @@ const DEFAULT_TRIAL = 7;
 export function approve(e, nama) {
   return confirmDialog({
     title: "Setujui pendaftaran?",
-    message: `${nama} akan mendapat akses penuh tanpa batas waktu.`,
+    message: `${nama} akan mendapat akses penuh ke track ${e.track_nama} tanpa batas waktu.`,
     confirmLabel: "Setujui",
     onConfirm: async () => {
       await api.post(`/admin/enrollments/${encodeURIComponent(e.id)}/approve`);
-      toast(`Pendaftaran ${nama} disetujui.`);
+      toast(`Pendaftaran ${nama} di track ${e.track_nama} disetujui.`);
     },
   });
 }
@@ -22,12 +22,12 @@ export function approve(e, nama) {
 export function revoke(e, nama) {
   return confirmDialog({
     title: "Cabut akses?",
-    message: `Pendaftaran ${nama} kembali ke menunggu persetujuan, sehingga hanya pratinjau yang terbuka.`,
+    message: `Pendaftaran ${nama} di track ${e.track_nama} kembali ke menunggu persetujuan, sehingga hanya pratinjau track itu yang terbuka.`,
     confirmLabel: "Cabut akses",
     danger: true,
     onConfirm: async () => {
       await api.post(`/admin/enrollments/${encodeURIComponent(e.id)}/revoke`);
-      toast(`Akses ${nama} dicabut.`);
+      toast(`Akses ${nama} ke track ${e.track_nama} dicabut.`);
     },
   });
 }
@@ -36,7 +36,7 @@ export function setTrial(e, nama) {
   const days = h("input", { type: "number", min: "1", max: "365", step: "1", value: String(DEFAULT_TRIAL), inputmode: "numeric", class: INPUT });
   return modal({
     title: "Atur trial",
-    description: `${nama} mendapat akses penuh selama beberapa hari, dihitung mulai sekarang.`,
+    description: `${nama} mendapat akses penuh ke track ${e.track_nama} selama beberapa hari, dihitung mulai sekarang.`,
     content: field("trial-days", "Lama trial (hari)", days, "Bilangan bulat 1 sampai 365."),
     confirmLabel: "Atur trial",
     onSubmit: async () => {
@@ -51,8 +51,8 @@ export function setTrial(e, nama) {
 // Tombol aksi sesuai status. onChange dipanggil setelah data berubah.
 export function actionsFor(e, nama, onChange) {
   const run = (fn) => async () => { if (await fn(e, nama)) onChange(); };
-  // Nama aksesibel menyebut pesertanya: tanpa itu, tiap baris berisi tombol "Setujui" yang identik.
-  const btn = (cls, text, fn) => h("button", { type: "button", class: cls, "aria-label": `${text} ${nama}`, on: { click: run(fn) }, text });
+  // Nama aksesibel menyebut peserta dan tracknya: tanpa itu, tiap baris berisi tombol "Setujui" yang identik.
+  const btn = (cls, text, fn) => h("button", { type: "button", class: cls, "aria-label": `${text} ${nama}, ${e.track_nama}`, on: { click: run(fn) }, text });
   const out = [];
   if (e.status !== "approved") out.push(btn(BTN, "Setujui", approve));
   if (e.status === "pending") out.push(btn(BTN, "Beri trial", setTrial));

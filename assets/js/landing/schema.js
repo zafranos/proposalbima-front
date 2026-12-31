@@ -54,7 +54,7 @@ export const SECTIONS = [
     ],
   },
   {
-    id: "skema", title: "Cakupan skema", note: "Dua kotak di bawahnya menyebut skema yang tercakup; isinya tetap.",
+    id: "track", title: "Track pelatihan", note: "Dua kotak di bawahnya menyebut isi tiap track dan tidak dapat diubah dari sini.",
     fields: [
       { path: "skema.title", label: "Judul bagian", max: 80 },
       { path: "skema.text", label: "Uraian", max: 400, rows: 4 },

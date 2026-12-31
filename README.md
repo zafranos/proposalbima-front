@@ -50,6 +50,12 @@ admin/<halaman>/      panel admin: dashboard, users, users-detail, enrollments, 
 <halaman>/index.html  halaman situs
 ```
 
+## Track
+
+Materi dibagi per track (`GET /api/tracks`), sedangkan akunnya satu. Akses, progres, dan unduhan diputuskan backend per
+track. Semua tautan dan permintaan materi menyebut `track=` (`materiPath()` di `assets/js/tracks.js`), sehingga dua tab
+dengan track berbeda tidak saling tertukar; tanpa `track=`, backend memakai track yang terakhir dibuka.
+
 ## Landing yang dapat disunting
 
 Teks landing (`index.html`) dapat disunting admin di `/admin/landing/`. HTML tetap memuat teks bawaan, yang dibaca

@@ -3,6 +3,7 @@
 import * as api from "../api.js";
 import * as auth from "../auth.js";
 import { h, icon, scrollRegion } from "../ui.js";
+import { loadTracks } from "../tracks.js";
 import { renderAdminNav } from "./nav.js";
 
 // Kelas komponen terpusat (lihat @layer components di input.css).
@@ -36,6 +37,14 @@ export function select(options, value, attrs = {}) {
   const el = h("select", { class: "select", ...attrs }, options.map(([v, t]) => h("option", { value: v, text: t })));
   if (value != null) el.value = value;
   return el;
+}
+
+// Pilihan track. semua = teks pilihan kosong ("Semua track"); tanpa itu satu track wajib terpilih.
+// Nilai yang tidak dikenal (ketikan manual di URL) kembali ke pilihan pertama.
+export async function trackSelect(value, semua = "") {
+  const options = (await loadTracks()).map((t) => [t.slug, t.nama]);
+  if (semua) options.unshift(["", semua]);
+  return select(options, options.some(([v]) => v === value) ? value : options[0][0]);
 }
 
 // ── Tabel ──

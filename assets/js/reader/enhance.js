@@ -11,7 +11,7 @@ const MARKER = /\[(?:ISI|sebutkan|tulis)\b[^\]\n]*\]/g;
 
 const COPY_BTN = "btn btn-primary btn-sm";
 
-export function enhanceContent(root, { salinTeks = "", download } = {}) {
+export function enhanceContent(root, { salinTeks = "", track = "", download } = {}) {
   wrapTables(root);
   highlightMarkers(root);
   cardify(root);
@@ -20,7 +20,7 @@ export function enhanceContent(root, { salinTeks = "", download } = {}) {
   if (salinTeks) addInstructionCopy(root, salinTeks);
   // Urutan penting: tangkap id unduhan dari href asli SEBELUM href diberi awalan situs.
   interceptDownloads(root, download);
-  prefixInternalLinks(root);
+  prefixInternalLinks(root, track);
   root.querySelectorAll("h1,h2,h3,h4").forEach((el) => el.classList.add("scroll-mt-20"));
 }
 
@@ -119,7 +119,7 @@ function wrapPre(pre, isCard, title) {
 const LIPATAN = [
   { cocok: (t) => t === "Gerbang lulus", fold: "gerbang", ikon: "list-checks", label: (n) => `Periksa ${n} butir sebelum lanjut`, hitung: butirDaftar },
   { cocok: (t) => t === "Perbaikan", fold: "perbaikan", ikon: "wrench", label: (n) => `Lihat ${n} kendala dan cara memperbaikinya`, hitung: paragrafTebal },
-  { cocok: (t) => t.startsWith("Yang perlu diperhatikan"), fold: "skema", ikon: "info", label: (n) => `Lihat ${n} catatan menurut skema`, hitung: butirDaftar },
+  { cocok: (t) => t.startsWith("Yang perlu diperhatikan"), fold: "skema", ikon: "info", label: (n, t) => `Lihat ${n} catatan ${/menurut \w+$/.exec(t)?.[0] || "tambahan"}`, hitung: butirDaftar },
 ];
 
 function foldSections(root) {
@@ -132,7 +132,7 @@ function foldSections(root) {
     const n = jenis.hitung(nodes);
     const group = h("div", { class: "fold", data: { fold: jenis.fold } });
     nodes[0].before(group);
-    group.append(foldItem(n ? jenis.label(n) : "Tampilkan " + h2.textContent.trim().toLowerCase(), nodes, jenis.ikon));
+    group.append(foldItem(n ? jenis.label(n, h2.textContent.trim()) : "Tampilkan " + h2.textContent.trim().toLowerCase(), nodes, jenis.ikon));
   });
 }
 
@@ -183,10 +183,11 @@ function interceptDownloads(root, download) {
 }
 
 // Tautan di isi materi dibuat backend relatif terhadap akar aplikasi ("/modul/?slug=...");
-// beri awalan situs agar benar juga di situs proyek.
-function prefixInternalLinks(root) {
+// sebutkan track yang sedang dibaca, dan beri awalan situs agar benar juga di situs proyek.
+function prefixInternalLinks(root, track) {
   root.querySelectorAll('a[href^="/"]').forEach((a) => {
     const href = a.getAttribute("href");
-    if (!href.startsWith("//")) a.setAttribute("href", withBase(href));
+    if (href.startsWith("//")) return;
+    a.setAttribute("href", withBase(track && href.startsWith("/modul/?") ? `${href}&track=${encodeURIComponent(track)}` : href));
   });
 }

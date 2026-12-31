@@ -71,7 +71,7 @@ function render(res) {
         u.sessions_evicted > 0 ? h("div", {}, badge(`Sesi tergeser ${u.sessions_evicted} kali`, "pending")) : null,
         h("div", { class: "text-xs text-muted-foreground-1", text: (u.auth_methods || []).map((m) => METODE[m] || m).join(", ") })),
       u.enrollments.length
-        ? h("div", { class: "space-y-1" }, u.enrollments.map((e) => h("div", { class: "flex flex-wrap items-center gap-1.5" }, enrollmentBadge(e))))
+        ? h("div", { class: "space-y-1" }, u.enrollments.map((e) => h("div", { class: "flex flex-wrap items-center gap-1.5" }, h("span", { class: "text-xs text-muted-foreground-1", text: e.track_nama }), enrollmentBadge(e))))
         : "—",
       h("span", { class: "whitespace-nowrap", text: formatDateShort(u.created_at) }),
     ])));

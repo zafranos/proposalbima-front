@@ -16,7 +16,7 @@ const ADMIN = { email: process.env.E2E_ADMIN_EMAIL, password: process.env.E2E_AD
 const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const here = dirname(fileURLToPath(import.meta.url));
 const DB = process.env.E2E_DB;
-const SRC_MATERI = resolve(here, "../../../gocroot/content/materi");
+const SRC_MATERI = resolve(here, "../../../gocroot/content/dppm/materi");
 const PASSWORD = "kata-sandi-e2e-123";
 // Awalan jalur situs ("" di akar domain, "/proposalbima-front" di situs proyek), dari URL dasar uji.
 const BASE = new URL(WEB).pathname.replace(/\/+$/, "");
@@ -103,13 +103,14 @@ async function approve(email) {
   assert.equal(r.status, 200);
 }
 
-async function registerViaUI(page, { email, code = "" }) {
+async function registerViaUI(page, { email, code = "", track = "dppm" }) {
   await page.goto(WEB + "/register/");
   await page.locator("#name").waitFor();
   await page.fill("#name", "Peserta E2E");
   await page.fill("#email", email);
   await page.fill("#password", PASSWORD);
   await page.fill("#affiliation", "Universitas Uji");
+  await page.check(`input[name="track"][value="${track}"]`);
   if (code) await page.fill("#invite_code", code);
   await page.click("#submit");
 }
@@ -154,7 +155,7 @@ test("daftar, menunggu persetujuan, pratinjau, modul terkunci", async () => {
   await shot(page, "01-menunggu");
 
   await page.getByRole("link", { name: "Buka materi pratinjau" }).click();
-  await page.waitForURL("**/modul/?slug=beranda");
+  await page.waitForURL(/\/modul\/\?slug=beranda/);
   await page.locator("#content h1").waitFor();
   assert.equal(await progressText(page), "0 dari 9 selesai");
   await noLeakyText(page, "beranda pratinjau");
@@ -172,7 +173,7 @@ test("daftar, menunggu persetujuan, pratinjau, modul terkunci", async () => {
   await unduhan.waitFor();
   assert.equal(await unduhan.locator("button").count(), 0, "tidak ada tombol unduh saat pratinjau");
   assert.equal(await unduhan.locator("[data-unduhan-terkunci]", { hasText: "01-pustaka-aturan.zip" }).count(), 1);
-  assert.ok(await unduhan.getByText("Berkas ini dapat diunduh setelah akun Anda disetujui admin.").isVisible());
+  assert.ok(await unduhan.getByText("Berkas ini dapat diunduh setelah akses Anda ke track ini disetujui admin.").isVisible());
   const tokPratinjau = await page.evaluate(() => localStorage.getItem("pdk_token"));
   assert.equal((await api("/berkas/pustaka-aturan", { token: tokPratinjau })).status, 403, "unduhan ditolak saat pratinjau");
   await unduhan.scrollIntoViewIfNeeded();
@@ -390,31 +391,98 @@ test("ponsel: sidebar menjadi laci yang bisa dibuka dan ditutup", async () => {
   await context.close();
 });
 
-test("Terapan: daftar dengan kode langsung disetujui; materi sama untuk semua", async () => {
+test("dua track: satu akun, akses per track, materi dan progres tidak bercampur", async () => {
   const admin = await adminToken();
-  const code = (await api("/admin/invite-codes", { method: "POST", token: admin, body: {} })).data.kode.code;
-  const email = `terapan-${uid()}@example.test`;
+  const kode = async (track) => (await api("/admin/invite-codes", { method: "POST", token: admin, body: { track } })).data.kode.code;
+  const code = await kode("dhk");
+  const email = `duatrack-${uid()}@example.test`;
   const { context, page } = await newPage();
-  await registerViaUI(page, { email, code });
-  await page.waitForURL("**/modul/?slug=beranda");
-  await page.locator("#content h1").waitFor();
-  // kode undangan = persetujuan: akses penuh sejak detik pertama, tanpa masa trial dan tanpa halaman menunggu
-  assert.match(await page.locator("#akses-badge").textContent(), /Akses penuh/);
-  assert.doesNotMatch(await page.locator("#akses-badge").textContent(), /[Tt]rial/);
-  const mine = (await api("/me", { token: (await login(email, PASSWORD)).token })).data.enrollments;
-  assert.equal(mine.length, 1);
-  assert.equal(mine[0].status, "approved");
-  assert.equal(mine[0].used_invite_code, code);
 
+  // Kode DHK tidak berlaku untuk DPPM: ditolak dengan pesan yang menyebut track kodenya.
+  await registerViaUI(page, { email, code, track: "dppm" });
+  await until(async () => /Program DHK/.test(await page.locator("#form-error").textContent()), "kode salah track ditolak");
+  await shot(page, "05-daftar-pilih-track");
+
+  // Kode undangan = persetujuan untuk track itu saja.
+  await page.check('input[name="track"][value="dhk"]');
+  await page.click("#submit");
+  await page.waitForURL(/\/modul\/\?slug=beranda/);
+  await page.locator("#content h1").waitFor();
+  assert.match(await page.locator("#akses-badge").textContent(), /Akses penuh/);
+  assert.equal(await page.locator("#materi-name").textContent(), "Penyusunan proposal program DHK");
+  assert.match(await page.locator("#content h1").textContent(), /program DHK/);
+  const saya = async () => (await api("/me", { token: (await login(email, PASSWORD)).token })).data.enrollments;
+  assert.deepEqual((await saya()).map((e) => [e.track, e.status, e.used_invite_code]), [["dhk", "approved", code]]);
+
+  // Materi DHK: kartu program ada, catatannya "menurut program", dan tautan di dalamnya tetap di track ini.
   await page.goto(WEB + "/modul/?slug=modul-2");
   await page.locator("[data-card]").first().waitFor();
-  await noLeakyText(page, "modul-2 terapan");
-  // Satu naskah modul untuk semua peserta: tidak ada tab, dan ketentuan khusus skema
-  // ada di dalam modul yang sama.
-  assert.equal(await page.getByRole("tab").count(), 0, "materi tidak bercabang");
-  assert.equal(await page.locator("#panel-isi").count(), 1, "satu panel isi");
-  assert.equal(await page.locator("#content h2", { hasText: "Yang perlu diperhatikan menurut skema" }).count(), 1);
-  await shot(page, "05-terapan-modul");
+  assert.equal(await page.locator("#nav a", { hasText: "Riset Kemitraan Internasional" }).count(), 1, "kartu program di daftar rujukan");
+  assert.match(await page.locator('.fold[data-fold="skema"] summary').textContent(), /catatan menurut program$/);
+  const tanpaTrack = await page.evaluate(() => [...document.querySelectorAll('#nav a, #content a, #mobile-bar a')].map((a) => a.getAttribute("href")).filter((h) => h.includes("/modul/?") && !h.includes("track=dhk")));
+  assert.deepEqual(tanpaTrack, [], "semua tautan materi menyebut track yang sedang dibaca");
+  await page.getByRole("button", { name: /Tandai selesai/ }).click();
+  await until(async () => (await progressText(page)) === "1 dari 9 selesai", "progres dhk 1");
+  await noLeakyText(page, "modul-2 dhk");
+
+  // Track lain belum dimiliki: alamat materinya mengantar ke pendaftaran track itu.
+  await page.goto(WEB + "/modul/?slug=modul-2&track=dppm");
+  await page.waitForURL("**/enroll/?track=dppm");
+  await page.locator('#mine [data-track="dhk"]').waitFor();
+  assert.deepEqual(await page.locator('input[name="track"]').evaluateAll((xs) => xs.map((x) => [x.value, x.checked])), [["dppm", true]], "hanya track yang belum dimiliki yang ditawarkan");
+  await shot(page, "05-daftar-track-kedua");
+  await page.click("#submit");
+  await page.waitForURL("**/pending-approval/");
+  await until(async () => /Penelitian DPPM/.test(await page.locator("#message").textContent()), "yang menunggu adalah DPPM");
+  assert.equal(await page.locator("#track-list [data-track]").count(), 2, "status kedua track tampil");
+  await shot(page, "05-status-dua-track");
+
+  // Selagi DPPM menunggu: hanya pratinjaunya yang terbuka, dan DHK tetap penuh.
+  await page.goto(WEB + "/modul/?slug=modul-2&track=dppm");
+  await until(async () => /terkunci/.test(await page.locator("#content h1").textContent()), "modul-2 dppm terkunci");
+  assert.match(await page.locator('#track-nav [data-track="dppm"]').textContent(), /Pratinjau/);
+  await page.locator('#track-nav [data-track="dhk"]').click();
+  await page.waitForURL(/track=dhk/);
+  await until(async () => (await page.locator("#akses-badge").textContent()) === "Akses penuh", "dhk tetap penuh");
+
+  // Admin menyetujui DPPM: materinya terbuka dengan progresnya sendiri.
+  const e = (await api(`/admin/enrollments?track=dppm&q=${encodeURIComponent(email)}`, { token: await adminToken() })).data.enrollments[0].enrollment;
+  assert.equal((await api(`/admin/enrollments/${e.id}/approve`, { method: "POST", token: await adminToken() })).status, 200);
+  await page.goto(WEB + "/modul/?slug=modul-2&track=dppm");
+  await page.locator("[data-card]").first().waitFor();
+  assert.equal(await progressText(page), "0 dari 9 selesai", "progres dhk tidak terbawa ke dppm");
+  assert.equal(await page.locator("#materi-name").textContent(), "Penyusunan proposal penelitian DPPM");
+  assert.equal(await page.locator("#track-nav [data-track]").count(), 2);
+  assert.equal(await page.locator('#track-nav [aria-current="page"]').getAttribute("data-track"), "dppm");
+  assert.equal(await page.locator("#track-nav").getByText("Daftar track lain").count(), 0, "tidak ada track lain lagi");
+  await shot(page, "05-pembaca-dua-track");
+
+  // Dua tab dengan track berbeda: menandai selesai di satu tab tidak menyentuh track tab lain.
+  const tab2 = await context.newPage();
+  await tab2.goto(WEB + "/modul/?slug=modul-3&track=dhk");
+  await tab2.locator("[data-card]").first().waitFor();
+  await page.getByRole("button", { name: /Tandai selesai/ }).click();
+  await until(async () => (await progressText(page)) === "1 dari 9 selesai", "selesai di tab dppm");
+  await tab2.reload();
+  await tab2.locator("[data-card]").first().waitFor();
+  assert.equal(await progressText(tab2), "1 dari 9 selesai", "dhk tetap satu");
+  await tab2.close();
+
+  // Folder aturan tiap track berisi berkas track itu.
+  await page.goto(WEB + "/modul/?slug=modul-0&track=dhk");
+  const zip = page.getByRole("button", { name: /01-pustaka-aturan\.zip/ });
+  await zip.waitFor();
+  const [d] = await Promise.all([page.waitForEvent("download"), zip.click()]);
+  const entri = execFileSync("unzip", ["-Z1", await d.path()], { encoding: "utf8" });
+  assert.match(entri, /program-rki\.md/);
+  assert.doesNotMatch(entri, /A-aturan-proposal\.md/);
+
+  // Profil memuat kedua track.
+  await page.goto(WEB + "/profile/");
+  await until(async () => (await page.locator("#enrollments [data-track]").count()) === 2, "dua track di profil");
+  assert.match(await page.locator("#progress-title").textContent(), /Program DHK/, "progres track yang terakhir dibuka");
+  await noLeakyText(page, "profil dua track");
+  await shot(page, "05-profil-dua-track");
   noIssues();
   await context.close();
 });
@@ -455,7 +523,7 @@ test("unduhan muncul di modul pemiliknya dan isinya sama dengan sumber", async (
   const isi = manifest.berkas.find((x) => x.id === "pustaka-aturan").isi;
   const entri = execFileSync("unzip", ["-Z1", zipPath], { encoding: "utf8" }).trim().split("\n");
   assert.deepEqual(entri, isi, "entri ZIP sesuai urutan isi di manifest");
-  for (const nama of ["A-aturan-proposal.md", "B-rubrik-substansi.md", "C-rab-dan-honorarium.md", "D-aturan-terapan.md"]) {
+  for (const nama of ["A-aturan-proposal.md", "B-rubrik-substansi.md", "C-rab-dan-honorarium.md"]) {
     const dalamZip = execFileSync("unzip", ["-p", zipPath, "01-pustaka-aturan/" + nama]);
     assert.equal(sha(dalamZip), sha(tertanam("01-pustaka-aturan/" + nama)), nama + " di ZIP sama dengan halaman rujukan");
   }
@@ -465,12 +533,8 @@ test("unduhan muncul di modul pemiliknya dan isinya sama dengan sumber", async (
   assert.equal(await unduh(page).count(), 0, "Modul 6 tanpa unduhan");
 
   await page.goto(WEB + "/modul/?slug=modul-8");
-  const contoh = page.getByRole("button", { name: /contoh-isian-PF-PKPT\.docx/ });
-  await contoh.waitFor();
-  assert.equal(await unduh(page).count(), 1, "Modul 8 hanya menyediakan contoh isian");
-  const [d2] = await Promise.all([page.waitForEvent("download"), contoh.click()]);
-  assert.equal(d2.suggestedFilename(), "contoh-isian-PF-PKPT.docx");
-  assert.equal(sha(readFileSync(await d2.path())), sha(tertanam("contoh/contoh-isian-PF-PKPT.docx")));
+  await page.locator("#content h1").waitFor();
+  assert.equal(await unduh(page).count(), 0, "Modul 8 tanpa unduhan");
   await shot(page, "05-unduhan");
   noIssues();
   await context.close();
@@ -490,7 +554,7 @@ test("login, galat, keluar, dan sesi rusak", async () => {
 
   await page.fill("#password", userA.password);
   await page.click("#submit");
-  await page.waitForURL("**/modul/?slug=beranda");
+  await page.waitForURL(/\/modul\/\?slug=beranda/);
   assert.ok(await page.evaluate(() => !!localStorage.getItem("pdk_token")));
 
   await keluar(page);
@@ -522,33 +586,41 @@ test("profil: ubah nama, tersimpan dan tampil di bilah atas", async () => {
   await context.close();
 });
 
-test("halaman daftar pelatihan: akun tanpa pendaftaran dapat mendaftar dengan kode", async () => {
+test("halaman daftar track: akun tanpa pendaftaran dapat mendaftar dengan kode", async () => {
   const admin = await adminToken();
-  const code = (await api("/admin/invite-codes", { method: "POST", token: admin, body: {} })).data.kode.code;
+  const code = (await api("/admin/invite-codes", { method: "POST", token: admin, body: { track: "dppm" } })).data.kode.code;
   const email = `tanpa-daftar-${uid()}@example.test`;
   const { context, page } = await newPage();
   await registerViaUI(page, { email });
   await page.waitForURL("**/pending-approval/");
-  // Akun yang sudah terdaftar diberi tahu, bukan diminta mendaftar lagi.
-  await page.goto(WEB + "/enroll/");
-  await until(async () => /sudah terdaftar/i.test(await page.locator("#intro").textContent()), "pesan sudah terdaftar");
-  assert.equal(await page.locator("#form").isHidden(), true, "formulir disembunyikan bila sudah terdaftar");
 
   // Akun tanpa pendaftaran (mis. hasil seed-admin) mendaftar sendiri; kode membuka akses penuh.
   mongoEval(`enrollments.deleteMany({user_id: db.getSiblingDB("${DB}").users.findOne({email:"${email}"})._id})`);
   await page.goto(WEB + "/modul/?slug=beranda");
   await page.waitForURL("**/enroll/");
+  await page.locator('input[name="track"]').first().waitFor();
+  assert.equal(await page.locator('input[name="track"]').count(), 2, "semua track ditawarkan");
+  assert.equal(await page.locator("#mine").isHidden(), true, "belum ada track");
+  await page.click("#submit");
+  assert.match(await page.locator("#form-error").textContent(), /Pilih track/);
+  await page.check('input[name="track"][value="dppm"]');
   await page.fill("#invite_code", code);
   await page.click("#submit");
-  await page.waitForURL("**/modul/?slug=beranda");
-  assert.equal(await page.locator("#akses-badge").textContent(), "Akses penuh");
+  await page.waitForURL(/\/modul\/\?slug=beranda/);
+  await until(async () => (await page.locator("#akses-badge").textContent()) === "Akses penuh", "akses penuh");
+
+  // Setelah terdaftar di semua track, formulirnya disembunyikan.
+  assert.equal((await api("/api/enroll", { method: "POST", token: (await login(email, PASSWORD)).token, body: { track: "dhk" } })).status, 201);
+  await page.goto(WEB + "/enroll/");
+  await until(async () => /sudah terdaftar di semua track/i.test(await page.locator("#intro").textContent()), "pesan sudah terdaftar");
+  assert.equal(await page.locator("#form").isHidden(), true, "formulir disembunyikan bila sudah terdaftar di semua track");
   noIssues();
   await context.close();
 });
 
 test("rantai pengalihan: profil belum lengkap, lalu pulih", async () => {
   const email = `rantai-${uid()}@example.test`;
-  const reg = await api("/register", { method: "POST", body: { name: "Rantai Uji", email, password: PASSWORD, affiliation: "Univ Uji" } });
+  const reg = await api("/register", { method: "POST", body: { name: "Rantai Uji", email, password: PASSWORD, affiliation: "Univ Uji", track: "dppm" } });
   assert.equal(reg.status, 201);
   mongoEval(`users.updateOne({email:"${email}"},{$set:{affiliation:""}})`);
 
@@ -575,6 +647,9 @@ test("daftar: Enter mengirim lewat JS, bukan sebagai GET yang membocorkan kata s
   await page.fill("#email", `cepat-${uid()}@example.test`);
   await page.fill("#password", "rahasia-cepat-123");
   await page.fill("#affiliation", "Universitas Uji");
+  await page.press("#password", "Enter");
+  await until(async () => /Pilih track/.test(await page.locator("#form-error").textContent()), "tanpa track ditolak di halaman");
+  await page.check('input[name="track"][value="dhk"]');
   await page.press("#password", "Enter");
   await page.waitForURL("**/pending-approval/");
   assert.equal(new URL(page.url()).search, "", "form tidak boleh dikirim secara bawaan (GET) ke URL");
@@ -665,7 +740,7 @@ async function enrollmentOf(email) {
 
 async function registerAPI(label) {
   const email = `${label}-${uid()}@example.test`;
-  const r = await api("/register", { method: "POST", body: { name: `Peserta ${label}`, email, password: PASSWORD, affiliation: "Univ Uji" } });
+  const r = await api("/register", { method: "POST", body: { name: `Peserta ${label}`, email, password: PASSWORD, affiliation: "Univ Uji", track: "dppm" } });
   assert.ok(r.status < 300, "daftar lewat API " + email);
   return { email, token: r.data.token, id: r.data.user.id };
 }
@@ -719,12 +794,21 @@ test("admin: pendaftaran disetujui, diberi trial, dan dicabut lewat dialog", asy
   await row.waitFor();
   await until(async () => (await page.locator("tbody tr").count()) === 1, "satu baris hasil pencarian");
   await shot(page, "21-admin-pendaftaran-light");
+  // Tiap sel berada di bawah judul kolomnya, termasuk kolom Track, dan saringan track bekerja.
+  const kolom = await page.locator("thead th").allTextContents();
+  assert.equal(await row.locator("td").count(), kolom.length, "jumlah sel sama dengan jumlah kolom");
+  assert.equal(await row.locator("td").nth(kolom.indexOf("Track")).textContent(), "Penelitian DPPM");
+  await page.getByLabel("Track").selectOption("dhk");
+  await until(() => page.getByText("Tidak ada pendaftaran yang cocok.").isVisible(), "pendaftar DPPM tidak muncul di DHK");
+  await page.getByLabel("Track").selectOption("");
+  await row.waitFor();
 
   // Esc menutup dialog tanpa mengubah apa pun
   await row.getByRole("button", { name: "Setujui" }).click();
   let dlg = page.locator("dialog[open]");
   await dlg.waitFor();
   assert.match(await dlg.textContent(), /Setujui pendaftaran/);
+  assert.match(await dlg.textContent(), /track Penelitian DPPM/, "dialog menyebut track yang disetujui");
   await page.keyboard.press("Escape");
   await dlg.waitFor({ state: "detached" });
   assert.equal((await enrollmentOf(b.email)).status, "pending", "batal tidak mengubah data");
@@ -777,6 +861,9 @@ test("admin: kode undangan dibuat, disalin, diubah, dan dinonaktifkan", async ()
   await shot(page, "22-admin-kode-dialog-light");
   assert.match(await dlg.textContent(), /langsung disetujui/, "dialog menjelaskan bahwa kode = persetujuan");
   assert.equal(await dlg.getByLabel(/trial/i).count(), 0, "tanpa isian trial");
+  await dlg.getByRole("button", { name: "Buat kode" }).click();
+  assert.match(await dlg.locator('[role="alert"]').textContent(), /Pilih track/, "track wajib dipilih");
+  await dlg.getByLabel("Track").selectOption("dhk");
   await dlg.getByLabel("Kode kustom (opsional)").fill("ab");
   await dlg.getByRole("button", { name: "Buat kode" }).click();
   assert.match(await dlg.locator('[role="alert"]').textContent(), /4 sampai 32/, "kode kustom pendek ditolak");
@@ -788,12 +875,13 @@ test("admin: kode undangan dibuat, disalin, diubah, dan dinonaktifkan", async ()
   const row = page.getByRole("row", { name: new RegExp(code) });
   await row.waitFor();
   const text = await row.textContent();
-  assert.match(text, /0 \/ 2/); assert.doesNotMatch(text, /hari/); assert.match(text, /Aktif/); assert.match(text, /angkatan e2e/);
+  assert.match(text, /0 \/ 2/); assert.doesNotMatch(text, /hari/); assert.match(text, /Aktif/); assert.match(text, /angkatan e2e/); assert.match(text, /Program DHK/);
   assert.equal(await page.getByRole("columnheader", { name: "Trial" }).count(), 0, "tabel kode tanpa kolom trial");
 
   // kode ganda ditolak backend dan galatnya tampil di dialog
   await page.getByRole("button", { name: "Buat kode" }).click();
   dlg = page.locator("dialog[open]");
+  await dlg.getByLabel("Track").selectOption("dppm");
   await dlg.getByLabel("Kode kustom (opsional)").fill(code);
   await dlg.getByRole("button", { name: "Buat kode" }).click();
   await until(async () => /sudah ada/i.test(await dlg.locator('[role="alert"]').textContent()), "kode ganda ditolak");
@@ -980,6 +1068,9 @@ test("admin: progres memuat corong dan peserta sesuai API", async () => {
   assert.equal(funnelRows, res.total_alur, "satu baris corong per modul alur");
   await until(() => canvasDrawn(page, 0), "grafik corong tergambar");
   await shot(page, "25-admin-progres-light");
+  // Track lain punya daftar pesertanya sendiri.
+  await page.getByLabel("Track").selectOption("dhk");
+  await until(() => page.getByText("Belum ada peserta yang cocok.").isVisible(), "userA tidak ada di track DHK");
 
   await noLeakyText(page, "progres admin");
   noIssues();
@@ -995,7 +1086,7 @@ const publicLanding = async () => (await api("/api/landing")).data;
 test("landing boleh diindeks dan halaman lain tidak; footer lengkap dengan kredit; tanpa kata gratis", async () => {
   const { context, page } = await newPage();
   await page.goto(WEB + "/");
-  await page.locator("#skema article").first().waitFor();
+  await page.locator("#track article").first().waitFor();
   assert.match(await page.locator('meta[name="robots"]').getAttribute("content"), /^index, follow/);
   assert.equal(await page.locator('link[rel="canonical"]').count(), 0, "tanpa PDK_SITE_URL canonical tidak dibuat (alamat relatif tidak sah)");
 
@@ -1009,7 +1100,7 @@ test("landing boleh diindeks dan halaman lain tidak; footer lengkap dengan kredi
     const img = footer.locator(`img[src$="${src}"]`);
     assert.ok(await img.evaluate((e) => e.complete && e.naturalWidth > 0), `logo ${src} termuat`);
   }
-  for (const [name, href] of [["Cara kerja", "#cara"], ["Alur penyusunan", "#alur"], ["Cakupan", "#skema"], ["Tanya jawab", "#faq"], ["Masuk", BASE + "/login/"], ["Daftar", BASE + "/register/"]]) {
+  for (const [name, href] of [["Cara kerja", "#cara"], ["Alur penyusunan", "#alur"], ["Track", "#track"], ["Tanya jawab", "#faq"], ["Masuk", BASE + "/login/"], ["Daftar", BASE + "/register/"]]) {
     assert.equal(await footer.getByRole("link", { name, exact: true }).getAttribute("href"), href, `tautan footer ${name}`);
   }
   assert.match(await footer.textContent(), /Acuan aturan: .+/);
@@ -1061,7 +1152,7 @@ test("admin: landing disunting, disimpan, diurutkan, konflik ditolak, riwayat di
   await adminReady(page);
   assert.equal((await page.locator('#admin-menu a[aria-current="page"]').textContent()).trim(), "Landing");
   assert.equal(await page.locator("#admin-menu img.brand-mark").evaluate((i) => i.complete && i.naturalWidth > 0), true, "logo di panel admin (dibangun JS, awalan situs) termuat");
-  assert.equal(await lf(page, "hero.title").inputValue(), "Susun proposal DPPM sampai", "formulir memuat teks bawaan dari landing");
+  assert.equal(await lf(page, "hero.title").inputValue(), "Susun proposal penelitian sampai", "formulir memuat teks bawaan dari landing");
   assert.match(await lf(page, "hero.lead").inputValue(), /^Sembilan modul/);
   assert.equal(await page.locator('[role="group"][aria-label="Langkah 1"]').count(), 1, "daftar langkah alur dapat disunting sebagai grup");
   const save = page.getByRole("button", { name: "Simpan perubahan" });
@@ -1114,7 +1205,7 @@ test("admin: landing disunting, disimpan, diurutkan, konflik ditolak, riwayat di
   assert.equal(await pub1.page.locator("#faq details").nth(5).locator("p").textContent(), "Jawaban uji e2e.");
   assert.equal(await pub1.page.locator("section h2", { hasText: "judul ajakan" }).textContent(), xss, "tanda kurung sudut tampil sebagai teks");
   assert.equal(await pub1.page.locator("section h2 img").count(), 0, "tidak ada elemen yang disisipkan dari teks");
-  assert.equal(await pub1.page.locator("#skema article").count(), 2, "kotak cakupan skema tetap tampil");
+  assert.equal(await pub1.page.locator("#track article").count(), 2, "kotak track tetap tampil");
   await noLeakyText(pub1.page, "landing tersunting");
   noIssues();
   await pub1.context.close();
@@ -1153,11 +1244,11 @@ test("admin: landing disunting, disimpan, diurutkan, konflik ditolak, riwayat di
   await page.getByRole("button", { name: "Kembalikan semua" }).click();
   await page.locator("dialog[open]").getByRole("button", { name: "Kembalikan", exact: true }).click();
   await until(async () => (await publicLanding()).content === null, "kembali ke bawaan");
-  await until(async () => (await lf(page, "hero.title").inputValue()) === "Susun proposal DPPM sampai", "formulir kembali ke bawaan");
+  await until(async () => (await lf(page, "hero.title").inputValue()) === "Susun proposal penelitian sampai", "formulir kembali ke bawaan");
   assert.equal(await page.getByRole("button", { name: "Kembalikan semua" }).isDisabled(), true);
   const pub2 = await newPage();
   await pub2.page.goto(WEB + "/");
-  await until(async () => /^Susun proposal DPPM sampai siap submit$/.test((await landingH1(pub2.page).textContent()).replace(/\s+/g, " ")), "landing kembali ke bawaan");
+  await until(async () => /^Susun proposal penelitian sampai siap submit$/.test((await landingH1(pub2.page).textContent()).replace(/\s+/g, " ")), "landing kembali ke bawaan");
   assert.equal(await pub2.page.locator("#faq summary").count(), 6);
   await pub2.context.close();
 
@@ -1231,11 +1322,11 @@ test("admin: ketikan saat menyimpan tetap belum tersimpan; konflik mempertahanka
 });
 
 test("landing dan editor admin: tampilan terang, gelap, dan ponsel tidak melebar atau memuat teks bocor", async () => {
-  const sections = ["#cara", "#alur", "#skema", "#fitur", "#faq"];
+  const sections = ["#cara", "#alur", "#track", "#fitur", "#faq"];
   for (const [label, opts] of [["terang", { viewport: { width: 1280, height: 900 } }], ["gelap", { viewport: { width: 1280, height: 900 }, colorScheme: "dark" }], ["ponsel", { viewport: { width: 390, height: 800 } }]]) {
     const { context, page } = await newPage(opts);
     await page.goto(WEB + "/");
-    await page.locator("#skema article").first().waitFor();
+    await page.locator("#track article").first().waitFor();
     await page.waitForLoadState("networkidle");
     // Hero memakai pratinjau produk (HTML statis), bukan kanvas animasi; tampil juga di ponsel.
     const pratinjau = page.locator("figure.hero-preview");
@@ -1343,7 +1434,7 @@ for (const scheme of ["light", "dark"]) {
       await page.goto(WEB + path);
       await page.waitForLoadState("networkidle");
       if (path.startsWith("/modul/")) await page.locator("#content h1, #content h2").first().waitFor();
-      if (path === "/") await page.locator("#skema article").first().waitFor();
+      if (path === "/") await page.locator("#track article").first().waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.classList.contains("dark")), scheme === "dark", "tema harus mengikuti preferensi sistem");
       if (path === "/modul/?slug=modul-2") await shot(page, `07-modul2-${scheme}`);
       if (path === "/login/") await shot(page, `08-login-${scheme}`);

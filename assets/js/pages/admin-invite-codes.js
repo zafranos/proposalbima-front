@@ -2,11 +2,12 @@ import "../common.js";
 import * as api from "../api.js";
 import { badge, copyText, formatDate, h, icon, mount, toast } from "../ui.js";
 import { modal } from "../admin/dialog.js";
-import { BTN, BTN_PRIMARY, INPUT, emptyState, errorState, field, loadingState, orDash, readQuery, select, startAdmin, table, writeQuery } from "../admin/kit.js";
+import { BTN, BTN_PRIMARY, INPUT, emptyState, errorState, field, loadingState, orDash, readQuery, select, startAdmin, table, trackSelect, writeQuery } from "../admin/kit.js";
 import { renderPager } from "../admin/pager.js";
+import { loadTracks } from "../tracks.js";
 
 // Semua const yang dipakai fungsi di bawah dideklarasikan SEBELUM `await` tingkat modul.
-const DEFAULTS = { state: "", page: "1" };
+const DEFAULTS = { state: "", track: "", page: "1" };
 const STATES = [["", "Semua status"], ["active", "Aktif"], ["disabled", "Nonaktif"], ["expired", "Kedaluwarsa"], ["exhausted", "Kuota habis"]];
 const STATE_BADGE = { active: ["Aktif", "ok"], disabled: ["Nonaktif", "neutral"], expired: ["Kedaluwarsa", "pending"], exhausted: ["Kuota habis", "pending"] };
 const CODE_RE = /^[A-Z0-9]{4,32}$/;
@@ -29,12 +30,15 @@ function toDateInput(iso) {
 if (await startAdmin("kode")) {
   if (!STATES.some(([v]) => v === query.state)) query.state = DEFAULTS.state;
   const stateSel = select(STATES, query.state);
+  const trackSel = await trackSelect(query.track, "Semua track");
+  query.track = trackSel.value;
   mount(document.getElementById("filters"),
     h("form", { role: "search", class: "grid gap-3 sm:grid-cols-2 lg:max-w-xl", on: { submit: (e) => e.preventDefault() } },
-      field("f-state", "Status", stateSel)));
+      field("f-state", "Status", stateSel), field("f-track", "Track", trackSel)));
   mount(document.getElementById("actions"), h("button", { type: "button", class: BTN_PRIMARY, on: { click: openCreate }, text: "Buat kode" }));
   const reload = () => { query.page = "1"; load(); };
   stateSel.addEventListener("change", () => { query.state = stateSel.value; reload(); });
+  trackSel.addEventListener("change", () => { query.track = trackSel.value; reload(); });
   await load();
 }
 
@@ -44,6 +48,7 @@ async function load() {
   mount(state, loadingState());
   const p = new URLSearchParams({ limit: "20", page: query.page });
   if (query.state) p.set("state", query.state);
+  if (query.track) p.set("track", query.track);
   try {
     const res = await api.get("/admin/invite-codes?" + p);
     if (mine !== seq) return;
@@ -64,7 +69,7 @@ function render(res) {
     mount(pager);
     return;
   }
-  mount(list, table("Daftar kode undangan", ["Kode", "Status", "Pemakaian", "Kedaluwarsa", "Catatan", "Aksi"],
+  mount(list, table("Daftar kode undangan", ["Kode", "Track", "Status", "Pemakaian", "Kedaluwarsa", "Catatan", "Aksi"],
     res.kode.map((c) => {
       const [label, tone] = STATE_BADGE[c.state] || [c.state, "neutral"];
       return [
@@ -75,6 +80,7 @@ function render(res) {
               const ok = await copyText(c.code);
               toast(ok ? `Kode ${c.code} disalin.` : "Gagal menyalin kode.", ok ? "success" : "error");
             } } }, icon("copy"))),
+        h("span", { class: "whitespace-nowrap", text: c.track_nama }),
         badge(label, tone),
         `${c.used_count} / ${c.max_uses > 0 ? c.max_uses : "tak terbatas"}`,
         c.expires_at ? formatDate(c.expires_at) : "—",
@@ -102,23 +108,27 @@ function numberInput(value, min, max) {
 }
 
 async function openCreate() {
+  // Track yang sedang disaring menjadi usulan; tanpa saringan, admin memilihnya sendiri.
+  const track = select([["", "Pilih track"], ...(await loadTracks()).map((t) => [t.slug, t.nama])], query.track);
   const code = h("input", { type: "text", class: INPUT, maxlength: "32", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "Dibuat otomatis bila kosong" });
   const max = numberInput(0, 0, 100000);
   const exp = h("input", { type: "date", class: INPUT });
   const notes = h("input", { type: "text", class: INPUT, maxlength: "255", autocomplete: "off" });
   const ok = await modal({
     title: "Buat kode undangan",
-    description: "Peserta yang mendaftar dengan kode ini langsung disetujui dan mendapat akses penuh, tanpa menunggu admin. Bagikan hanya kepada orang yang Anda setujui.",
+    description: "Peserta yang mendaftar dengan kode ini langsung disetujui dan mendapat akses penuh ke satu track, tanpa menunggu admin. Bagikan hanya kepada orang yang Anda setujui.",
     content: h("div", { class: "space-y-4" },
+      field("kode-track", "Track", track, "Kode hanya berlaku untuk track ini dan tidak dapat dipindahkan."),
       field("kode-code", "Kode kustom (opsional)", code, "4 sampai 32 huruf atau angka; huruf kecil diubah menjadi huruf besar."),
       field("kode-max", "Kuota pemakaian", max, "Tiap pemakaian langsung menjadi persetujuan. 0 = tak terbatas: siapa pun yang tahu kode dapat mendaftar tanpa batas."),
       field("kode-exp", "Berlaku sampai (opsional)", exp, "Kode tidak dapat dipakai setelah akhir hari ini."),
       field("kode-notes", "Catatan (opsional)", notes)),
     confirmLabel: "Buat kode",
     onSubmit: async () => {
+      if (!track.value) throw new Error("Pilih track untuk kode ini.");
       const custom = code.value.trim().toUpperCase();
       if (custom && !CODE_RE.test(custom)) throw new Error("Kode kustom harus 4 sampai 32 huruf atau angka.");
-      const body = { max_uses: Number(max.value), notes: notes.value.trim() };
+      const body = { track: track.value, max_uses: Number(max.value), notes: notes.value.trim() };
       if (!Number.isInteger(body.max_uses) || body.max_uses < 0 || body.max_uses > 100000) throw new Error("Kuota harus bilangan bulat 0 sampai 100000.");
       if (custom) body.code = custom;
       if (exp.value) body.expires_at = endOfDayISO(exp.value);
@@ -136,7 +146,7 @@ function openEdit(c) {
   const exp = h("input", { type: "date", class: INPUT, value: initialDate });
   return modal({
     title: `Ubah kode ${c.code}`,
-    description: "Kode tidak dapat diubah. Pemakaian yang sudah terjadi tetap tercatat dan persetujuannya tidak dibatalkan.",
+    description: "Kode dan tracknya tidak dapat diubah. Pemakaian yang sudah terjadi tetap tercatat dan persetujuannya tidak dibatalkan.",
     content: h("div", { class: "space-y-4" },
       field("ubah-max", "Kuota pemakaian", max, `0 = tak terbatas. Sudah dipakai ${c.used_count}.`),
       field("ubah-exp", "Berlaku sampai", exp, "Kosongkan untuk menghapus batas waktu."),

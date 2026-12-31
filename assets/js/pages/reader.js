@@ -1,5 +1,4 @@
-// Pembaca materi: sidebar modul dengan progres, isi (dengan tab untuk varian Terapan),
-// daftar isi, unduhan, tandai selesai, dan navigasi sebelumnya/berikutnya.
+// Pembaca materi satu track: pilihan track, sidebar modul dengan progres, isi, daftar isi, unduhan, tandai selesai, dan navigasi sebelumnya/berikutnya.
 import "../common.js";
 import * as api from "../api.js";
 import * as auth from "../auth.js";
@@ -9,10 +8,15 @@ import { badge, formatBytes, formatDate, h, icon, mount, toast } from "../ui.js"
 import { enhanceContent } from "../reader/enhance.js";
 import { buildToc } from "../reader/toc.js";
 import { initials, setupMenus } from "../menu.js";
+import { materiPath } from "../tracks.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const slug = params.get("slug") || "beranda";
+// Track dari alamat; bila kosong, backend memakai track yang terakhir dibuka. Setelah /home dimuat, semua
+// permintaan dan tautan menyebut track itu, sehingga tab lain yang membuka track berbeda tidak memengaruhinya.
+const trackQuery = (t) => (t ? "?track=" + encodeURIComponent(t) : "");
+const modulHref = (s) => api.withBase(materiPath(s, home.track.slug));
 
 const GROUPS = [["beranda", null], ["alur", "Alur penyusunan"], ["referensi", "Referensi"], ["lampiran", "Lampiran"]];
 const PROSE = "article"; // tipografi isi materi: lihat .article di input.css
@@ -35,25 +39,26 @@ if (auth.requireLogin()) await main();
 async function main() {
   paintUser(session.getUser());
   try {
-    home = await api.get("/home");
+    home = await api.get("/home" + trackQuery(params.get("track")));
   } catch (err) {
     return showMessage("Tidak dapat memuat materi", err.message);
   }
   paintTopbar();
+  paintTracks();
   paintSidebar();
   auth.loadMe({ noFollow: true }).then((me) => paintUser(me.user)).catch(() => {});
 
   let modul = null;
   try {
-    modul = await api.get("/modul/" + encodeURIComponent(slug), { noFollow: true });
+    modul = await api.get("/modul/" + encodeURIComponent(slug) + trackQuery(home.track.slug), { noFollow: true });
   } catch (err) {
     const target = api.safePath(err.data && err.data.redirect);
     if ((err.status === 403 || err.status === 409) && target && !target.startsWith("/pending-approval")) {
       api.go(target);
       return;
     }
-    if (err.status === 403) return showMessage("Modul ini terkunci", err.message, [["Lihat status akun", "/pending-approval/"]]);
-    if (err.status === 404) return showMessage("Modul tidak ditemukan", "Modul yang Anda buka tidak ada.", [["Ke Beranda", "/modul/?slug=beranda"]]);
+    if (err.status === 403) return showMessage("Modul ini terkunci", err.message, [["Lihat status akses", "/pending-approval/"]]);
+    if (err.status === 404) return showMessage("Modul tidak ditemukan", "Modul yang Anda buka tidak ada.", [["Ke Beranda", materiPath("beranda", home.track.slug)]]);
     return showMessage("Tidak dapat memuat modul", err.message);
   }
   paintModul(modul);
@@ -95,6 +100,21 @@ function paintTopbar() {
   }
 }
 
+// Track peserta di atas daftar modul: yang sedang dibuka ditandai, yang lain satu klik.
+function paintTracks() {
+  $("materi-name").textContent = home.track.judul;
+  const box = $("track-nav");
+  mount(box,
+    h("p", { class: "px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground-1", text: "Track" }),
+    h("ul", { class: "space-y-0.5" }, ...home.track_saya.map((t) => h("li", {},
+      h("a", { href: api.withBase(materiPath("beranda", t.slug)), class: "nav-item items-center", "aria-current": t.aktif ? "page" : null, "data-track": t.slug },
+        icon(t.aktif ? "check-circle" : "layers", "size-4 opacity-70"),
+        h("span", { class: "min-w-0 flex-1 truncate font-medium", text: t.nama }),
+        t.akses === "penuh" ? null : h("span", { class: "text-xs text-muted-foreground-1", text: "Pratinjau" }))))),
+    home.ada_track_lain ? h("a", { href: api.withBase("/enroll/"), class: "link mt-1 inline-block px-3 text-xs", text: "Daftar track lain" }) : null);
+  box.hidden = false;
+}
+
 // ── Sidebar ──
 function paintSidebar() {
   const p = home.progres;
@@ -134,14 +154,14 @@ function navItem(m) {
     h("span", { class: "nav-title", text: title }));
   const dotCls = `nav-dot${alur ? " nav-dot-num" : ""}`;
   if (m.terkunci) {
-    return h("span", { class: "nav-item", "aria-disabled": "true", title: "Terbuka setelah akun disetujui admin" },
+    return h("span", { class: "nav-item", "aria-disabled": "true", title: "Terbuka setelah akses track ini disetujui admin" },
       h("span", { class: dotCls, "aria-hidden": "true" }, icon("lock", "size-3")), text, h("span", { class: "sr-only", text: "(terkunci)" }));
   }
   const on = m.slug === slug;
   const dot = m.selesai
     ? h("span", { class: `${dotCls} nav-dot-done`, "aria-hidden": "true" }, icon("check", "size-3"))
     : h("span", { class: dotCls, "aria-hidden": "true" }, GRUP_IKON[m.grup] ? icon(GRUP_IKON[m.grup], "size-3") : num);
-  return h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(m.slug)), "aria-current": on ? "page" : null, class: "nav-item items-center" },
+  return h("a", { href: modulHref(m.slug), "aria-current": on ? "page" : null, class: "nav-item items-center" },
     dot, text, m.selesai ? h("span", { class: "sr-only", text: "(selesai)" }) : null);
 }
 
@@ -151,7 +171,7 @@ function paintModul(modul) {
   const groupLabel = (GROUPS.find(([g]) => g === modul.grup) || [])[1];
   const panel = h("div", { id: "panel-isi", class: PROSE });
   panel.innerHTML = modul.html; // HTML dari backend: dirender goldmark tanpa HTML mentah dan dilint saat sinkron
-  enhanceContent(panel, { salinTeks: modul.salin_teks, download: (id, nama) => downloadFile(id, nama) });
+  enhanceContent(panel, { salinTeks: modul.salin_teks, track: home.track.slug, download: (id, nama) => downloadFile(id, nama) });
 
   markKeluaran(panel);
   if (modul.slug === "beranda") petaModul(panel);
@@ -215,15 +235,15 @@ function dashboardBlock() {
   if (!next) {
     lanjut = h("p", { class: "text-[15px] text-muted-foreground-1", text: "Semua modul alur sudah ditandai selesai. Periksa ulang daftar periksa submit di Modul 8 sebelum mengunggah." });
   } else if (next.terkunci) {
-    lanjut = h("p", { class: "text-[15px] text-muted-foreground-1", text: `Modul berikutnya, ${next.judul}, terbuka setelah akun Anda disetujui admin.` });
+    lanjut = h("p", { class: "text-[15px] text-muted-foreground-1", text: `Modul berikutnya, ${next.judul}, terbuka setelah akses Anda ke track ini disetujui admin.` });
   } else {
-    lanjut = h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(next.slug)), class: "btn btn-primary btn-lg w-full justify-between sm:w-auto", "data-lanjut": "" },
+    lanjut = h("a", { href: modulHref(next.slug), class: "btn btn-primary btn-lg w-full justify-between sm:w-auto", "data-lanjut": "" },
       h("span", { class: "min-w-0 text-start" }, h("span", { class: "block text-xs font-medium opacity-80", text: p.selesai ? "Lanjutkan" : "Mulai dari" }), h("span", { class: "block truncate", text: next.judul })),
       icon("arrow-right", "size-5 shrink-0"));
   }
   let status = null;
   if (preview) {
-    status = h("p", { class: "alert alert-info mt-5", text: "Mode pratinjau: Beranda, Modul 0, Modul 1, dan halaman rujukan sudah dapat dibuka. Modul 2 sampai 8 dan unduhan folder aturan terbuka setelah akun Anda disetujui admin." });
+    status = h("p", { class: "alert alert-info mt-5", text: "Mode pratinjau: Beranda, Modul 0, Modul 1, dan halaman rujukan sudah dapat dibuka. Modul 2 sampai 8 dan unduhan folder aturan terbuka setelah akses Anda ke track ini disetujui admin." });
   } else if (home.trial && !home.trial.habis) {
     status = h("p", { class: "alert alert-info mt-5", text: `Akses trial Anda berlaku ${home.trial.sisa_hari} hari lagi.` });
   }
@@ -233,6 +253,7 @@ function dashboardBlock() {
       h("div", { class: "min-w-0 flex-1" },
         h("p", { class: "text-sm text-muted-foreground-1", text: user && user.name ? `Halo, ${user.name}` : "Halo" }),
         h("p", { class: "mt-1 font-display text-2xl font-medium leading-tight tracking-tight", text: `${p.selesai} dari ${p.total} modul selesai` }),
+        h("p", { class: "mt-1 text-sm text-muted-foreground-1", text: `Track ${home.track.nama}` }),
         h("div", { class: "mt-4" }, lanjut))),
     status);
 }
@@ -280,7 +301,7 @@ function petaModul(panel) {
     ];
     return h("li", {}, m.terkunci
       ? h("span", { class: "card flex h-full flex-col p-4 opacity-75", "aria-disabled": "true" }, ...body)
-      : h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(m.slug)), class: "card flex h-full flex-col p-4 font-normal text-foreground no-underline transition-colors hover:border-primary-300 hover:bg-muted-hover dark:text-foreground" }, ...body));
+      : h("a", { href: modulHref(m.slug), class: "card flex h-full flex-col p-4 font-normal text-foreground no-underline transition-colors hover:border-primary-300 hover:bg-muted-hover dark:text-foreground" }, ...body));
   }).filter(Boolean);
   if (!cards.length) return;
   wrap.replaceWith(h("ol", { class: "mt-5 grid list-none gap-3 ps-0 sm:grid-cols-2", "data-peta": "" }, ...cards));
@@ -293,7 +314,7 @@ function mobileBar(modul) {
     const ico = icon(dir === "prev" ? "chevron-left" : "chevron-right", "size-5");
     const label = dir === "prev" ? "Modul sebelumnya" : "Modul berikutnya";
     if (!m || m.terkunci) return h("span", { class: "icon-btn size-11 opacity-40", "aria-hidden": "true" }, ico);
-    return h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(m.slug)), class: "icon-btn size-11", "aria-label": `${label}: ${m.judul}` }, ico);
+    return h("a", { href: modulHref(m.slug), class: "icon-btn size-11", "aria-label": `${label}: ${m.judul}` }, ico);
   };
   const card = document.querySelector("[data-card]");
   const copy = card
@@ -305,7 +326,7 @@ function mobileBar(modul) {
 
 async function downloadFile(id, nama) {
   try {
-    await api.download("/berkas/" + encodeURIComponent(id), nama);
+    await api.download("/berkas/" + encodeURIComponent(id) + trackQuery(home.track.slug), nama);
   } catch (err) {
     toast(err.message, "error");
   }
@@ -322,7 +343,7 @@ function downloadsBlock(modul) {
         h("li", { class: "flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-line-3 px-4 py-2.5 text-sm text-muted-foreground-1 sm:inline-flex sm:w-auto sm:min-w-80", "data-unduhan-terkunci": "" },
           h("span", { class: "inline-flex items-center gap-2" }, icon("lock", "size-4"), h("span", { text: f.nama })),
           h("span", { class: "text-xs", text: formatBytes(f.ukuran) })))),
-      h("p", { class: "alert alert-info mt-3", text: "Berkas ini dapat diunduh setelah akun Anda disetujui admin." }));
+      h("p", { class: "alert alert-info mt-3", text: "Berkas ini dapat diunduh setelah akses Anda ke track ini disetujui admin." }));
   }
   return h("section", { class: "mt-12", "aria-labelledby": "unduhan-judul" },
     h("h2", { id: "unduhan-judul", class: "font-display text-2xl font-medium tracking-tight", text: "Berkas unduhan" }),
@@ -337,7 +358,7 @@ function downloadsBlock(modul) {
 function completeBlock(modul) {
   if (modul.grup !== "alur") return null;
   if (!modul.dapat_selesai) {
-    return h("p", { class: "alert alert-info mt-12", text: "Progres hanya tersimpan setelah akun Anda disetujui admin." });
+    return h("p", { class: "alert alert-info mt-12", text: "Progres hanya tersimpan setelah akses Anda ke track ini disetujui admin." });
   }
   let done = modul.selesai;
   const btn = h("button", { type: "button", class: "btn" });
@@ -345,7 +366,7 @@ function completeBlock(modul) {
   const note = h("p", { class: "mt-1 text-[15px] leading-7 text-muted-foreground-1" });
   // Setelah selesai, tombol utama berpindah ke modul berikutnya (bila terbuka).
   const next = modul.next && !modul.next.terkunci
-    ? h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(modul.next.slug)), class: "btn btn-primary btn-lg" },
+    ? h("a", { href: modulHref(modul.next.slug), class: "btn btn-primary btn-lg" },
       h("span", { text: `Lanjut ke ${splitTitle(modul.next.judul).code || modul.next.judul}` }), icon("arrow-right", "size-5"))
     : null;
   const paint = () => {
@@ -361,7 +382,8 @@ function completeBlock(modul) {
   btn.addEventListener("click", async () => {
     btn.disabled = true;
     try {
-      const res = done ? await api.del(`/modul/${encodeURIComponent(modul.slug)}/complete`) : await api.post(`/modul/${encodeURIComponent(modul.slug)}/complete`);
+      const path = `/modul/${encodeURIComponent(modul.slug)}/complete${trackQuery(home.track.slug)}`;
+      const res = done ? await api.del(path) : await api.post(path);
       done = res.selesai;
       home.progres = res.progres;
       const item = home.moduls.find((m) => m.slug === modul.slug);
@@ -391,7 +413,7 @@ function pagerBlock(modul) {
     const cls = "card flex min-w-0 items-center gap-3 p-4 transition-colors";
     return m.terkunci
       ? h("span", { class: `${cls} cursor-not-allowed text-muted-foreground-1`, "aria-disabled": "true" }, ...body, icon("lock", "size-3.5"))
-      : h("a", { href: api.withBase("/modul/?slug=" + encodeURIComponent(m.slug)), class: `${cls} hover:bg-muted-hover ${dir === "next" ? "justify-end text-end" : ""}` }, ...body);
+      : h("a", { href: modulHref(m.slug), class: `${cls} hover:bg-muted-hover ${dir === "next" ? "justify-end text-end" : ""}` }, ...body);
   };
   return h("nav", { class: "mt-8 grid gap-3 sm:grid-cols-2", "aria-label": "Navigasi modul" }, link(modul.prev, "prev"), link(modul.next, "next"));
 }

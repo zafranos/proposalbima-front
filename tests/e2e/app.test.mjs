@@ -480,6 +480,8 @@ test("dua track: satu akun, akses per track, materi dan progres tidak bercampur"
   // Profil memuat kedua track.
   await page.goto(WEB + "/profile/");
   await until(async () => (await page.locator("#enrollments [data-track]").count()) === 2, "dua track di profil");
+  // Kartu progres diisi permintaan kedua (/home), jadi ditunggu, bukan dibaca seketika.
+  await page.locator("#progress-card").waitFor({ state: "visible" });
   assert.match(await page.locator("#progress-title").textContent(), /Program DHK/, "progres track yang terakhir dibuka");
   await noLeakyText(page, "profil dua track");
   await shot(page, "05-profil-dua-track");
